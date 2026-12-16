@@ -1,66 +1,113 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SiSurat MMS Badung
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[https://img.shields.io/badge/Laravel-12.x-FF2D20?style=flat&logo=laravel&logoColor=white]
+[https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat&logo=php&logoColor=white]
+[https://img.shields.io/badge/MySQL-InnoDB-4479A1?style=flat&logo=mysql&logoColor=white]
+[https://img.shields.io/badge/Tailwind_CSS-Vite-06B6D4?style=flat&logo=tailwindcss&logoColor=white]
 
-## About Laravel
+**Sistem Digital Penomoran dan Pengarsipan Surat** untuk **Majelis Madya Subak Kabupaten Badung**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Aplikasi web internal ini menggantikan pencatatan buku agenda manual agar pegawai dapat menerbitkan nomor surat keluar secara otomatis dan mengarsipkan surat masuk maupun surat keluar secara digital dari mana saja (laptop, komputer, maupun perangkat seluler).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Fitur Utama
 
-## Learning Laravel
+- **Penomoran Surat Keluar Otomatis & Anti-Duplikasi** — Nomor surat diterbitkan otomatis dan berurutan secara atomik (`SELECT ... FOR UPDATE`) setelah pengguna mengisi data surat (kategori, jenis, perihal, tujuan), tanpa alur persetujuan berjenjang.
+- **Pengarsipan Digital Surat Keluar & Surat Masuk** — Unggah foto/dokumen surat (PDF, JPG/JPEG, PNG) ke penyimpanan privat terautentikasi; mendukung pengambilan foto langsung dari kamera HP.
+- **Imutabilitas Data** — Nomor surat, data surat, dan berkas arsip yang sudah tersimpan tidak dapat diubah atau dihapus untuk menjaga ketertiban dan keabsahan administrasi.
+- **Arsip & Pencarian Cepat** — Penelusuran surat masuk dan surat keluar berdasarkan nomor surat, perihal, pengirim/tujuan, kategori, jenis surat, status, dan rentang tanggal.
+- **Hak Akses Berbasis Peran (RBAC)** — Pemisahan kewenangan antara **Administrator** dan **Petugas** melalui relasi `users` → `roles` → `permissions` dengan pengecekan di sisi server (Middleware, Gate, dan Policy).
+- **Dashboard Pemantauan** — Akses cepat pengajuan nomor, daftar surat yang masih menunggu unggahan dokumen, serta ringkasan seluruh arsip bagi Administrator.
+- **Responsif (Mobile-First)** — Nyaman digunakan oleh pegawai yang sedang bertugas di luar kantor.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+> **Batasan Ruang Lingkup:** Sistem ini khusus mengelola penomoran dan pengarsipan surat **Majelis Madya Subak Kabupaten Badung** dan tidak mencakup penomoran surat Dinas Kebudayaan maupun instansi lain.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+---
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Peran Pengguna (RBAC)
 
-## Laravel Sponsors
+| Peran | Hak Akses Utama |
+| :--- | :--- |
+| **Administrator** | Mengelola akun pengguna (tambah, ubah, aktif/nonaktif, reset password), memantau seluruh arsip dan surat tertunda, mengajukan nomor surat, mencatat & mengunggah surat masuk/keluar, serta melihat dan mencari arsip. |
+| **Petugas** | Mengajukan nomor surat keluar, mengunggah dokumen surat keluar, mencatat & mengunggah surat masuk, serta melihat dan mencari arsip sesuai hak akses. |
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## Teknologi yang Digunakan
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+- **Backend:** PHP 8.2+, Laravel 12
+- **Frontend:** Blade Template, HTML5, CSS (Tailwind CSS via Vite)
+- **Database:** MySQL (InnoDB, `utf8mb4_unicode_ci`) & phpMyAdmin
+- **Zona Waktu & Bahasa:** `Asia/Makassar` (WITA), Bahasa Indonesia (`id`)
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Instalasi Lokal
 
-## Code of Conduct
+### Prasyarat
+- PHP >= 8.2 (beserta ekstensi standar Laravel 12)
+- Composer
+- Node.js & NPM
+- MySQL (Laragon / XAMPP)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Langkah Setup
+1. **Clone repository**
+   ```bash
+   git clone [https://github.com/krisna26-droid/sisurat-mms-badung.git](https://github.com/krisna26-droid/sisurat-mms-badung.git)
+   cd sisurat-mms-badung
+   ```
 
-## Security Vulnerabilities
+2. **Install dependensi PHP & frontend**
+   ```bash
+   composer install
+   npm install
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+3. **Salin file konfigurasi lingkungan**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-## License
+4. **Buat database MySQL** bernama `sisurat_mms_badung` (`utf8mb4_unicode_ci`) melalui phpMyAdmin, lalu sesuaikan `.env`:
+   ```env
+   APP_NAME="SiSurat MMS Badung"
+   APP_URL=[http://127.0.0.1:8001](http://127.0.0.1:8001)
+   APP_TIMEZONE=Asia/Makassar
+   APP_LOCALE=id
+   APP_FALLBACK_LOCALE=id
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=sisurat_mms_badung
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+5. **Jalankan migrasi & seeder**
+   ```bash
+   php artisan migrate --seed
+   ```
+
+6. **Jalankan server pengembangan**
+   ```bash
+   php artisan serve --port=8001
+   npm run dev
+   ```
+   Akses aplikasi di `http://127.0.0.1:8001`.
+
+---
+
+## Roadmap Modul Pengembangan
+
+- [x] **Setup Awal** — Inisialisasi Laravel 12, MySQL, Vite, dan repository GitHub
+- [ ] **M1 Fondasi** — Migration basis data, Eloquent models, konfigurasi penomoran, seeder RBAC & admin awal, layout dasar
+- [ ] **M2 Akses** — Login, logout, middleware akun aktif, RBAC (Gate & Policy), halaman galat
+- [ ] **M3 Pengguna** — Kelola akun pengguna oleh Administrator
+- [ ] **M4 Penomoran** — Pengajuan nomor surat keluar & penerbitan nomor otomatis secara atomik
+- [ ] **M5 Arsip Surat Keluar** — Unggah berkas privat & validasi isi berkas
+- [ ] **M6 Surat Masuk** — Pencatatan surat masuk beserta unggahan dokumen
+- [ ] **M7 Arsip & Dashboard** — Pencarian/filter arsip, detail & streaming berkas aman, dashboard peran
+- [ ] **Pengujian** — Black Box Testing, uji perbandingan waktu penomoran, dan User Acceptance Testing (UAT)
