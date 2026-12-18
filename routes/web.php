@@ -10,6 +10,7 @@ use App\Http\Controllers\SuratKeluarController;
 use App\Http\Controllers\BerkasController;
 use App\Http\Controllers\PembatalanController;
 use App\Http\Controllers\SuratMasukController;
+use App\Http\Controllers\ArsipController;
 
 Route::get('/', fn() => redirect()->route('dashboard'));
 
@@ -80,14 +81,18 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'show'])
         ->middleware('can:arsip.lihat')
         ->name('surat-masuk.show');
+
+    Route::get('/arsip', [ArsipController::class, 'index'])
+        ->middleware('can:arsip.lihat')
+        ->name('arsip.index');
 });
 
 Route::middleware('can:pengguna.kelola')->prefix('pengguna')->name('pengguna.')->group(function (): void {
-        Route::get('/', [PenggunaController::class, 'index'])->name('index');
-        Route::get('/create', [PenggunaController::class, 'create'])->name('create');
-        Route::post('/', [PenggunaController::class, 'store'])->name('store');
-        Route::get('/{pengguna}/edit', [PenggunaController::class, 'edit'])->name('edit');
-        Route::put('/{pengguna}', [PenggunaController::class, 'update'])->name('update');
-        Route::patch('/{pengguna}/status', [PenggunaController::class, 'toggleStatus'])->name('status');
-        Route::patch('/{pengguna}/password', [PenggunaController::class, 'resetPassword'])->name('password');
-    });
+    Route::get('/', [PenggunaController::class, 'index'])->name('index');
+    Route::get('/create', [PenggunaController::class, 'create'])->name('create');
+    Route::post('/', [PenggunaController::class, 'store'])->name('store');
+    Route::get('/{pengguna}/edit', [PenggunaController::class, 'edit'])->name('edit');
+    Route::put('/{pengguna}', [PenggunaController::class, 'update'])->name('update');
+    Route::patch('/{pengguna}/status', [PenggunaController::class, 'toggleStatus'])->name('status');
+    Route::patch('/{pengguna}/password', [PenggunaController::class, 'resetPassword'])->name('password');
+});
