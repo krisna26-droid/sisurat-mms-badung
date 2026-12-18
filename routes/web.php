@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PasswordController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PenggunaController;
 
 Route::get('/', fn() => redirect()->route('dashboard'));
 
@@ -28,3 +29,13 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         ->middleware('can:profil.password')
         ->name('profil.password.update');
 });
+
+Route::middleware('can:pengguna.kelola')->prefix('pengguna')->name('pengguna.')->group(function (): void {
+        Route::get('/', [PenggunaController::class, 'index'])->name('index');
+        Route::get('/create', [PenggunaController::class, 'create'])->name('create');
+        Route::post('/', [PenggunaController::class, 'store'])->name('store');
+        Route::get('/{pengguna}/edit', [PenggunaController::class, 'edit'])->name('edit');
+        Route::put('/{pengguna}', [PenggunaController::class, 'update'])->name('update');
+        Route::patch('/{pengguna}/status', [PenggunaController::class, 'toggleStatus'])->name('status');
+        Route::patch('/{pengguna}/password', [PenggunaController::class, 'resetPassword'])->name('password');
+    });
