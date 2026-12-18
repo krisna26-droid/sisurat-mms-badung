@@ -9,6 +9,7 @@ use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\SuratKeluarController;
 use App\Http\Controllers\BerkasController;
 use App\Http\Controllers\PembatalanController;
+use App\Http\Controllers\SuratMasukController;
 
 Route::get('/', fn() => redirect()->route('dashboard'));
 
@@ -63,6 +64,22 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/berkas/{berkasSurat}/unduh', [BerkasController::class, 'download'])
         ->middleware('can:berkas.akses')
         ->name('berkas.unduh');
+
+    Route::get('/surat-masuk/catat', [SuratMasukController::class, 'create'])
+        ->middleware('can:surat-masuk.catat')
+        ->name('surat-masuk.create');
+
+    Route::get('/surat-masuk/cek-duplikat', [SuratMasukController::class, 'cekDuplikat'])
+        ->middleware('can:surat-masuk.catat')
+        ->name('surat-masuk.cek-duplikat');
+
+    Route::post('/surat-masuk', [SuratMasukController::class, 'store'])
+        ->middleware('can:surat-masuk.catat')
+        ->name('surat-masuk.store');
+
+    Route::get('/surat-masuk/{suratMasuk}', [SuratMasukController::class, 'show'])
+        ->middleware('can:arsip.lihat')
+        ->name('surat-masuk.show');
 });
 
 Route::middleware('can:pengguna.kelola')->prefix('pengguna')->name('pengguna.')->group(function (): void {
