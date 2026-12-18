@@ -7,6 +7,8 @@ use App\Http\Controllers\PasswordController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\SuratKeluarController;
+use App\Http\Controllers\BerkasController;
+use App\Http\Controllers\PembatalanController;
 
 Route::get('/', fn() => redirect()->route('dashboard'));
 
@@ -41,6 +43,26 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/surat-keluar/{suratKeluar}', [SuratKeluarController::class, 'show'])
         ->middleware('can:arsip.lihat')
         ->name('surat-keluar.show');
+
+    Route::post('/surat-keluar/{suratKeluar}/berkas', [BerkasController::class, 'storeSuratKeluar'])
+        ->middleware('can:surat-keluar.unggah')
+        ->name('berkas.surat-keluar.store');
+
+    Route::post('/surat-keluar/{suratKeluar}/batal', [PembatalanController::class, 'batalkanSuratKeluar'])
+        ->middleware('can:surat.batalkan')
+        ->name('surat-keluar.batal');
+
+    Route::post('/surat-masuk/{suratMasuk}/batal', [PembatalanController::class, 'batalkanSuratMasuk'])
+        ->middleware('can:surat.batalkan')
+        ->name('surat-masuk.batal');
+
+    Route::get('/berkas/{berkasSurat}', [BerkasController::class, 'show'])
+        ->middleware('can:berkas.akses')
+        ->name('berkas.show');
+
+    Route::get('/berkas/{berkasSurat}/unduh', [BerkasController::class, 'download'])
+        ->middleware('can:berkas.akses')
+        ->name('berkas.unduh');
 });
 
 Route::middleware('can:pengguna.kelola')->prefix('pengguna')->name('pengguna.')->group(function (): void {
