@@ -96,4 +96,8 @@ class SuratKeluar extends Model
     {
         return $this->hasMany(BerkasSurat::class, 'surat_keluar_id');
     }
+    public function pembuat(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
 }
