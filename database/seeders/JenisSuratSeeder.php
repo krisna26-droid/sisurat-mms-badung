@@ -16,6 +16,10 @@ class JenisSuratSeeder extends Seeder
             ['kode' => 'SK', 'nama' => 'Surat Keputusan'],
             ['kode' => 'SP', 'nama' => 'Surat Pemberitahuan'],
             ['kode' => 'SPER', 'nama' => 'Surat Permohonan'],
+            // Ditambahkan dari isi buku agenda surat keluar MMS 2026
+            ['kode' => 'PMB', 'nama' => 'Surat Pembayaran'],
+            ['kode' => 'PSN', 'nama' => 'Surat Pesanan / Order'],
+            ['kode' => 'BA', 'nama' => 'Berita Acara'],
         ];
 
         foreach ($daftar as $jenis) {

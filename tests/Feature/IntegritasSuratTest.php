@@ -132,11 +132,51 @@ class IntegritasSuratTest extends TestCase
         $this->assertSame('01/MMS/I/2027', $surat->nomor_surat);
     }
 
-    public function test_tanggal_surat_keluar_selalu_hari_ini_meski_dikirim_tanggal_lain(): void
+    public function test_tanggal_surat_keluar_boleh_diisi_dalam_bulan_yang_sama(): void
     {
-        $surat = $this->ajukan($this->petugas, ['tanggal_surat' => '2020-01-01']);
+        Carbon::setTestNow(Carbon::create(2026, 11, 2, 9, 0, 0, 'Asia/Makassar'));
 
-        $this->assertSame(now('Asia/Makassar')->toDateString(), $surat->tanggal_surat->toDateString());
+        // Buku agenda no. 117: nomor diambil 2 November untuk surat bertanggal 25 November.
+        $surat = $this->ajukan($this->petugas, ['tanggal_surat' => '2026-11-25']);
+        $this->assertSame('2026-11-25', $surat->tanggal_surat->toDateString());
+        $this->assertSame('01/MMS/XI/2026', $surat->nomor_surat);
+        $this->assertSame('2026-11-02', $surat->created_at->toDateString());
+
+        // Tanpa isian, tanggal surat = hari pengambilan nomor.
+        $tanpaTanggal = $this->ajukan($this->petugas);
+        $this->assertSame('2026-11-02', $tanpaTanggal->tanggal_surat->toDateString());
+    }
+
+    public function test_tanggal_surat_di_luar_bulan_pengambilan_ditolak(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 11, 2, 9, 0, 0, 'Asia/Makassar'));
+        $pesan = 'Tanggal surat harus di bulan yang sama dengan pengambilan nomor.';
+
+        foreach (['2026-10-31', '2026-12-01', '2020-11-10'] as $tanggal) {
+            $this->actingAs($this->petugas)->post('/surat-keluar', [
+                'token_pengajuan' => (string) Str::uuid(),
+                'kategori' => 'internal',
+                'jenis_surat_id' => $this->jenis->id,
+                'tujuan' => 'Pekaseh Subak Badung',
+                'perihal' => 'Undangan Paruman Pekaseh',
+                'tanggal_surat' => $tanggal,
+            ])->assertSessionHasErrors(['tanggal_surat' => $pesan]);
+        }
+
+        $this->assertSame(0, SuratKeluar::count());
+    }
+
+    public function test_jenis_surat_dari_buku_agenda_tersedia_dan_tanpa_kode_di_nomor(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 12, 8, 9, 0, 0, 'Asia/Makassar'));
+
+        foreach (['PMB' => 'Surat Pembayaran', 'PSN' => 'Surat Pesanan / Order', 'BA' => 'Berita Acara'] as $kode => $nama) {
+            $jenis = JenisSurat::where('kode', $kode)->firstOrFail();
+            $this->assertSame($nama, $jenis->nama);
+
+            $surat = $this->ajukan($this->petugas, ['jenis_surat_id' => $jenis->id]);
+            $this->assertMatchesRegularExpression('#^\d{2,}/MMS/XII/2026$#', $surat->nomor_surat);
+        }
     }
 
     public function test_unggah_ulang_ke_surat_terarsip_tidak_menambah_berkas(): void
@@ -167,18 +207,18 @@ class IntegritasSuratTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
-    public function test_petugas_tidak_bisa_mengunggah_berkas_surat_milik_petugas_lain(): void
+    public function test_petugas_lain_boleh_mengunggah_berkas_surat_keluar_sesuai_proposal(): void
     {
+        // Proposal 1.5.1 g: seluruh pengguna dapat mengunggah dokumen surat keluar.
         $petugasLain = User::factory()->create();
         $surat = $this->ajukan($petugasLain);
 
         $this->actingAs($this->petugas)->post("/surat-keluar/{$surat->id}/berkas", ['berkas' => [$this->pdf()]])
-            ->assertForbidden();
+            ->assertRedirect("/surat-keluar/{$surat->id}")
+            ->assertSessionHas('status');
 
-        // Administrator boleh mengunggah untuk surat siapa pun.
-        $this->actingAs($this->admin)->post("/surat-keluar/{$surat->id}/berkas", ['berkas' => [$this->pdf()]])
-            ->assertRedirect();
         $this->assertSame(SuratKeluar::STATUS_TERARSIP, $surat->fresh()->status);
+        $this->assertSame($this->petugas->id, BerkasSurat::firstOrFail()->diunggah_oleh);
     }
 
     public function test_unggah_lebih_dari_lima_berkas_ditolak(): void

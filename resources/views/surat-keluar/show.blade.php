@@ -100,7 +100,7 @@
                             </form>
                         @else
                             <x-empty-state icon="clock" title="Menunggu unggahan berkas"
-                                           message="Berkas diunggah oleh pengaju nomor ({{ $surat->pengaju?->nama ?? '-' }}) atau Administrator." />
+                                           message="Akun Anda tidak memiliki hak untuk mengunggah berkas surat keluar." />
                         @endcan
                     @else
                         <x-empty-state icon="file-text" title="Tidak ada berkas" message="Surat ini dibatalkan sebelum berkasnya diunggah." />

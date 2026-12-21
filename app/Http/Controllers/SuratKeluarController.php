@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\OperasiSuratDitolak;
 use App\Http\Requests\StoreSuratKeluarRequest;
 use App\Models\BerkasSurat;
 use App\Models\JenisSurat;
@@ -23,10 +24,17 @@ class SuratKeluarController extends Controller
         $jenisSuratList = JenisSurat::aktif()->orderBy('nama')->get()
             ->each(fn (JenisSurat $jenis) => $jenis->setAttribute('segmen_nomor', $nomorSuratService->segmenJenis($jenis->kode)));
 
+        [$awalBulan, $akhirBulan] = StoreSuratKeluarRequest::rentangTanggalSurat();
+        $sekarang = Carbon::now($zonaWaktu);
+
         return view('surat-keluar.create', [
             'jenisSuratList' => $jenisSuratList,
             'tokenPengajuan' => (string) Str::uuid(),
-            'tanggalHariIni' => Carbon::now($zonaWaktu)->translatedFormat('d F Y'),
+            'hariIni' => $sekarang->toDateString(),
+            'tanggalHariIni' => $sekarang->translatedFormat('d F Y'),
+            'bulanIni' => $sekarang->translatedFormat('F Y'),
+            'tanggalMin' => $awalBulan->toDateString(),
+            'tanggalMaks' => $akhirBulan->toDateString(),
             'contohFormat' => $nomorSuratService->contohFormat(),
         ]);
     }
@@ -38,6 +46,8 @@ class SuratKeluarController extends Controller
                 $request->validated(),
                 $request->user()
             );
+        } catch (OperasiSuratDitolak $e) {
+            return back()->withInput()->withErrors(['tanggal_surat' => $e->getMessage()]);
         } catch (Throwable $e) {
             Log::error('Gagal menerbitkan nomor surat keluar.', [
                 'user_id' => $request->user()->id,
