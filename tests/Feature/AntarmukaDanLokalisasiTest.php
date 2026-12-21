@@ -76,10 +76,38 @@ class AntarmukaDanLokalisasiTest extends TestCase
 
     public function test_unggahan_melebihi_batas_server_menampilkan_halaman_413(): void
     {
+        // Batas diambil dari post_max_size PHP yang sedang berjalan (berbeda antara XAMPP, Laragon, dan hosting).
+        $batas = $this->postMaxSizeByte();
+
+        if ($batas === 0) {
+            $this->markTestSkipped('post_max_size tidak dibatasi (0) di PHP ini, sehingga 413 tidak pernah terjadi.');
+        }
+
         $this->actingAs($this->petugas)
-            ->call('POST', '/surat-masuk', [], [], [], ['CONTENT_LENGTH' => (string) (1024 ** 3)])
+            ->call('POST', '/surat-masuk', [], [], [], ['CONTENT_LENGTH' => (string) ($batas + 1)])
             ->assertStatus(413)
             ->assertSee('Ukuran berkas terlalu besar');
+    }
+
+    /**
+     * Sama dengan cara middleware ValidatePostSize membaca post_max_size.
+     */
+    private function postMaxSizeByte(): int
+    {
+        $nilai = trim((string) ini_get('post_max_size'));
+
+        if ($nilai === '' || is_numeric($nilai)) {
+            return (int) $nilai;
+        }
+
+        $angka = (int) $nilai;
+
+        return match (strtoupper(substr($nilai, -1))) {
+            'K' => $angka * 1024,
+            'M' => $angka * 1024 ** 2,
+            'G' => $angka * 1024 ** 3,
+            default => $angka,
+        };
     }
 
     public function test_pesan_validasi_bawaan_tidak_tampil_sebagai_kunci(): void
