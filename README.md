@@ -121,7 +121,8 @@ $env:DB_CONNECTION="mysql"; $env:DB_DATABASE="sisurat_test"; php artisan test
 - `.env` produksi: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` sesuai domain (https), `SESSION_SECURE_COOKIE=true` bila memakai HTTPS.
 - Batas unggah PHP minimal `upload_max_filesize=5M` dan `post_max_size=26M` (5 berkas × 5 MB). Di cPanel: *MultiPHP INI Editor*.
 - `php artisan migrate --force --seed` sekali saja. Di produksi, seeder membuat akun `admin` dengan password acak yang dicetak di terminal (tidak ada akun demo `petugas`). Segera ganti lewat menu Ganti Password.
-- K-03: isi `PENOMORAN_COUNTER_AWAL` dengan nomor terakhir buku agenda **sebelum** nomor pertama diterbitkan. Nilai ini hanya dipakai saat tabel `penomoran_counter` masih kosong, jadi jangan menguji penomoran di database produksi sebelum go-live.
+- Format nomor mengikuti buku agenda MMS: `14/MMS/II/2026` untuk surat umum dan `15/SK/MMS/II/2026` untuk Surat Keputusan, satu urutan untuk semua surat, reset ke `01` setiap 1 Januari.
+- K-03: bila go-live masih di tahun yang sama dengan buku agenda, isi `PENOMORAN_COUNTER_AWAL` dengan nomor terakhir di buku dan `PENOMORAN_TAHUN_COUNTER_AWAL` dengan tahunnya, **sebelum** nomor pertama diterbitkan. Nilai ini hanya dipakai saat tabel `penomoran_counter` masih kosong, jadi jangan menguji penomoran di database produksi sebelum go-live. Bila go-live di tahun berikutnya, biarkan kosong.
 - `npm run build`, lalu `php artisan config:cache route:cache view:cache`.
 - Folder `storage/` dan `bootstrap/cache/` harus dapat ditulis. Berkas surat tersimpan di `storage/app/private` dan hanya dapat dibuka lewat aplikasi; jangan jalankan `php artisan storage:link` untuk berkas ini.
 

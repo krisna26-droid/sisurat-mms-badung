@@ -96,7 +96,7 @@ class PenomoranSuratKeluarTest extends TestCase
         Carbon::setTestNow();
 
         $surat2027 = SuratKeluar::where('tahun', 2027)->firstOrFail();
-        $this->assertStringStartsWith('001/', $surat2027->nomor_surat);
+        $this->assertStringStartsWith('01/', $surat2027->nomor_surat);
         
     }
 

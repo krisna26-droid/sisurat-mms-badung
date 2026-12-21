@@ -393,8 +393,10 @@ function initPratinjauFormat() {
         }
         const pola = target.dataset.pola;
         const perbarui = () => {
-            const kode = select.selectedOptions[0]?.dataset.kode;
-            target.textContent = pola.replace('{KODE}', kode || 'KODE');
+            const opsi = select.selectedOptions[0];
+            target.textContent = pola
+                .replace('{SEGMEN}', opsi?.dataset.segmen ?? '')
+                .replace('{KODE}', opsi?.dataset.kode ?? '');
         };
         select.addEventListener('change', perbarui);
         perbarui();
