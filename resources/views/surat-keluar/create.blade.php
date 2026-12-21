@@ -35,7 +35,7 @@
                         @error('jenis_surat_id') aria-invalid="true" aria-describedby="jenis_surat_id-error" @enderror>
                     <option value="">Pilih jenis surat</option>
                     @foreach ($jenisSuratList as $jenis)
-                        <option value="{{ $jenis->id }}" data-kode="{{ $jenis->kode }}" @selected((int) old('jenis_surat_id') === $jenis->id)>
+                        <option value="{{ $jenis->id }}" data-kode="{{ $jenis->kode }}" data-segmen="{{ $jenis->segmen_nomor }}" @selected((int) old('jenis_surat_id') === $jenis->id)>
                             {{ $jenis->nama }} ({{ $jenis->kode }})
                         </option>
                     @endforeach
@@ -78,8 +78,8 @@
         <aside class="space-y-4">
             <div class="card p-5">
                 <p class="text-xs font-medium text-slate-500">Format nomor</p>
-                <p id="pratinjau-nomor" data-pola="{{ $contohFormat }}" class="nomor-surat mt-1.5 text-base font-semibold break-all text-brand-800">{{ $contohFormat }}</p>
-                <p class="mt-2 text-xs text-slate-500"><span class="nomor-surat">###</span> diisi otomatis dengan nomor urut berikutnya saat pengajuan disimpan.</p>
+                <p id="pratinjau-nomor" data-pola="{{ $contohFormat }}" class="nomor-surat mt-1.5 text-base font-semibold break-all text-brand-800">{{ str_replace(['{SEGMEN}', '{KODE}'], '', $contohFormat) }}</p>
+                <p class="mt-2 text-xs text-slate-500"><span class="nomor-surat">##</span> diisi otomatis dengan nomor urut berikutnya saat pengajuan disimpan. Kode jenis hanya tertulis untuk Surat Keputusan, sama seperti di buku agenda.</p>
             </div>
             <div class="card space-y-3 p-5 text-sm text-slate-600">
                 <p class="flex gap-2.5"><x-icon name="clock" class="mt-0.5 size-4 text-slate-400" /><span>Tanggal surat otomatis <strong class="font-medium text-slate-900">{{ $tanggalHariIni }}</strong> (WITA) dan tidak dapat dimundurkan.</span></p>

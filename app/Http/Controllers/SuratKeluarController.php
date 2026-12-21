@@ -20,11 +20,14 @@ class SuratKeluarController extends Controller
     {
         $zonaWaktu = (string) config('penomoran.zona_waktu', 'Asia/Makassar');
 
+        $jenisSuratList = JenisSurat::aktif()->orderBy('nama')->get()
+            ->each(fn (JenisSurat $jenis) => $jenis->setAttribute('segmen_nomor', $nomorSuratService->segmenJenis($jenis->kode)));
+
         return view('surat-keluar.create', [
-            'jenisSuratList' => JenisSurat::aktif()->orderBy('nama')->get(),
+            'jenisSuratList' => $jenisSuratList,
             'tokenPengajuan' => (string) Str::uuid(),
             'tanggalHariIni' => Carbon::now($zonaWaktu)->translatedFormat('d F Y'),
-            'contohFormat' => $nomorSuratService->contohFormat('{KODE}'),
+            'contohFormat' => $nomorSuratService->contohFormat(),
         ]);
     }
 

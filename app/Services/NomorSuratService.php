@@ -77,13 +77,26 @@ class NomorSuratService
     }
 
     /**
-     * Contoh tampilan format nomor untuk antarmuka, tanpa memesan nomor apa pun.
+     * Contoh format nomor untuk antarmuka, tanpa memesan nomor apa pun.
+     * Hasilnya memuat penanda {SEGMEN} (diisi "SK/" atau kosong sesuai jenis yang dipilih)
+     * dan {KODE}, yang diganti oleh skrip pratinjau di halaman Ajukan Nomor.
      */
-    public function contohFormat(string $kodeJenis = '{KODE}', string $kategori = 'internal'): string
+    public function contohFormat(string $kategori = 'internal'): string
     {
-        $padding = max(1, (int) config('penomoran.padding_digit', 3));
+        $padding = max(1, (int) config('penomoran.padding_digit', 2));
 
-        return $this->susunNomor(str_repeat('#', $padding), $kodeJenis, $kategori, $this->sekarang());
+        return $this->susunNomor(str_repeat('#', $padding), '{KODE}', $kategori, $this->sekarang(), '{SEGMEN}');
+    }
+
+    /**
+     * Segmen kode jenis di dalam nomor, mis. "SK/" untuk Surat Keputusan; kosong untuk jenis lain.
+     */
+    public function segmenJenis(string $kodeJenis): string
+    {
+        $kode = strtoupper(trim($kodeJenis));
+        $kodeDalamNomor = array_map('strtoupper', (array) config('penomoran.kode_dalam_nomor', []));
+
+        return in_array($kode, $kodeDalamNomor, true) ? $kode . '/' : '';
     }
 
     private function sekarang(): CarbonInterface
@@ -93,8 +106,9 @@ class NomorSuratService
 
     /**
      * Buat baris counter tahun berjalan bila belum ada (INSERT IGNORE, aman untuk permintaan bersamaan).
-     * K-02: setiap tahun baru mulai dari 0 (nomor pertama 001).
-     * K-03: nilai awal go-live hanya dipakai saat lingkup ini belum pernah punya counter sama sekali.
+     * K-02: setiap tahun baru mulai dari 0 (nomor pertama 01).
+     * K-03: nilai awal go-live hanya dipakai untuk tahun yang ditetapkan di PENOMORAN_TAHUN_COUNTER_AWAL
+     * dan hanya bila lingkup ini belum pernah punya counter sama sekali.
      */
     private function pastikanCounterTersedia(string $lingkup, int $tahun): void
     {
@@ -104,7 +118,9 @@ class NomorSuratService
         }
 
         $pernahAdaSebelumnya = PenomoranCounter::where('lingkup', $lingkup)->exists();
-        $nilaiAwal = $pernahAdaSebelumnya ? 0 : max(0, (int) config('penomoran.nilai_awal_counter', 0));
+        $tahunNilaiAwal = config('penomoran.tahun_counter_awal');
+        $pakaiNilaiAwal = ! $pernahAdaSebelumnya && $tahunNilaiAwal !== null && (int) $tahunNilaiAwal === $tahun;
+        $nilaiAwal = $pakaiNilaiAwal ? max(0, (int) config('penomoran.nilai_awal_counter', 0)) : 0;
 
         PenomoranCounter::query()->insertOrIgnore([
             'lingkup' => $lingkup,
@@ -117,18 +133,24 @@ class NomorSuratService
 
     private function formatUrut(int $noUrut): string
     {
-        $padding = max(1, (int) config('penomoran.padding_digit', 3));
+        $padding = max(1, (int) config('penomoran.padding_digit', 2));
 
         return str_pad((string) $noUrut, $padding, '0', STR_PAD_LEFT);
     }
 
-    private function susunNomor(string $noUrut, string $kodeJenis, string $kategori, CarbonInterface $tanggal): string
-    {
-        $pola = (string) config('penomoran.pola_format', '{NO}/{KODE_JENIS}/MMS-BDG/{BULAN_ROMAWI}/{TAHUN}');
+    private function susunNomor(
+        string $noUrut,
+        string $kodeJenis,
+        string $kategori,
+        CarbonInterface $tanggal,
+        ?string $segmenJenis = null
+    ): string {
+        $pola = (string) config('penomoran.pola_format', '{NO}/{SEGMEN_JENIS}MMS/{BULAN_ROMAWI}/{TAHUN}');
         $romawi = config('penomoran.bulan_romawi', []);
 
         $pengganti = [
             '{NO}' => $noUrut,
+            '{SEGMEN_JENIS}' => $segmenJenis ?? $this->segmenJenis($kodeJenis),
             '{KODE_JENIS}' => strtoupper($kodeJenis),
             '{KATEGORI}' => strtoupper($kategori),
             '{BULAN_ROMAWI}' => $romawi[$tanggal->month] ?? (string) $tanggal->month,

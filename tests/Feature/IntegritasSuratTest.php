@@ -92,18 +92,44 @@ class IntegritasSuratTest extends TestCase
             ->assertSee('&gt; 7 hari', false);
     }
 
+    public function test_format_nomor_mengikuti_buku_agenda_mms(): void
+    {
+        Carbon::setTestNow(Carbon::create(2026, 2, 2, 9, 0, 0, 'Asia/Makassar'));
+        $sk = JenisSurat::where('kode', 'SK')->firstOrFail();
+
+        $umum = $this->ajukan($this->petugas);
+        $keputusan = $this->ajukan($this->petugas, ['jenis_surat_id' => $sk->id]);
+        $eksternal = $this->ajukan($this->petugas, ['kategori' => 'eksternal']);
+
+        // Satu urutan untuk semua jenis & kategori; kode jenis hanya muncul untuk SK.
+        $this->assertSame('01/MMS/II/2026', $umum->nomor_surat);
+        $this->assertSame('02/SK/MMS/II/2026', $keputusan->nomor_surat);
+        $this->assertSame('03/MMS/II/2026', $eksternal->nomor_surat);
+    }
+
     public function test_nilai_awal_counter_go_live_melanjutkan_buku_agenda_lalu_reset_tahun_berikutnya(): void
     {
-        config(['penomoran.nilai_awal_counter' => 150]);
+        config(['penomoran.nilai_awal_counter' => 130, 'penomoran.tahun_counter_awal' => 2026]);
 
         Carbon::setTestNow(Carbon::create(2026, 12, 30, 9, 0, 0, 'Asia/Makassar'));
         $pertama = $this->ajukan($this->petugas);
-        $this->assertStringStartsWith('151/UND/MMS-BDG/XII/2026', $pertama->nomor_surat);
+        $this->assertSame('131/MMS/XII/2026', $pertama->nomor_surat);
 
         Carbon::setTestNow(Carbon::create(2027, 1, 2, 9, 0, 0, 'Asia/Makassar'));
         $tahunBaru = $this->ajukan($this->petugas);
-        $this->assertSame('001/UND/MMS-BDG/I/2027', $tahunBaru->nomor_surat);
+        $this->assertSame('01/MMS/I/2027', $tahunBaru->nomor_surat);
         $this->assertSame(1, PenomoranCounter::where('tahun', 2027)->value('nomor_terakhir'));
+    }
+
+    public function test_nilai_awal_diabaikan_bila_go_live_di_tahun_berbeda(): void
+    {
+        // Nomor terakhir buku agenda 2026 diisi, tetapi nomor pertama baru terbit Januari 2027.
+        config(['penomoran.nilai_awal_counter' => 130, 'penomoran.tahun_counter_awal' => 2026]);
+
+        Carbon::setTestNow(Carbon::create(2027, 1, 5, 9, 0, 0, 'Asia/Makassar'));
+        $surat = $this->ajukan($this->petugas);
+
+        $this->assertSame('01/MMS/I/2027', $surat->nomor_surat);
     }
 
     public function test_tanggal_surat_keluar_selalu_hari_ini_meski_dikirim_tanggal_lain(): void
