@@ -1,99 +1,78 @@
 @extends('layouts.app')
 
 @section('title', $isEdit ? 'Ubah Pengguna' : 'Tambah Pengguna')
-@section('page_title', $isEdit ? 'Ubah Pengguna' : 'Tambah Pengguna')
 
 @section('content')
-    <div class="max-w-lg bg-white rounded-xl border border-slate-200 p-6">
-        <form method="POST"
-              action="{{ $isEdit ? route('pengguna.update', $pengguna) : route('pengguna.store') }}"
-              class="space-y-4">
-            @csrf
+    <x-page-header :title="$isEdit ? 'Ubah Pengguna' : 'Tambah Pengguna'"
+                   :description="$isEdit ? 'Username bersifat permanen. Password diatur lewat tombol Reset password di daftar pengguna.' : 'Akun baru langsung aktif dan dapat dipakai masuk.'"
+                   :back="route('pengguna.index')" back-label="Daftar pengguna" />
+
+    <form method="POST" action="{{ $isEdit ? route('pengguna.update', $pengguna) : route('pengguna.store') }}"
+          class="card card-body max-w-xl space-y-5" data-submit-once>
+        @csrf
+        @if ($isEdit)
+            @method('PUT')
+        @endif
+
+        <div>
+            <label for="nama" class="field-label">Nama lengkap <span class="required-mark">*</span></label>
+            <input id="nama" name="nama" type="text" value="{{ old('nama', $pengguna->nama) }}" required minlength="3" maxlength="100"
+                   autocomplete="off" class="field-input" @error('nama') aria-invalid="true" aria-describedby="nama-error" @enderror>
+            <x-field-error name="nama" />
+        </div>
+
+        <div>
+            <label for="username" class="field-label">Username @unless ($isEdit)<span class="required-mark">*</span>@endunless</label>
             @if ($isEdit)
-                @method('PUT')
+                <input id="username" type="text" value="{{ $pengguna->username }}" disabled class="field-input nomor-surat">
+                <p class="field-hint">Username tidak dapat diubah setelah dibuat.</p>
+            @else
+                <input id="username" name="username" type="text" value="{{ old('username') }}" required minlength="4" maxlength="50"
+                       pattern="[a-z0-9._]+" autocomplete="off" autocapitalize="none" spellcheck="false" class="field-input nomor-surat"
+                       @error('username') aria-invalid="true" aria-describedby="username-error" @enderror>
+                <p class="field-hint">Huruf kecil, angka, titik (.) dan garis bawah (_). Contoh: kadek.sri</p>
+                <x-field-error name="username" />
             @endif
+        </div>
 
-            <div>
-                <label for="nama" class="block text-sm font-medium text-slate-700 mb-1">
-                    Nama Lengkap <span class="text-red-600">*</span>
-                </label>
-                <input id="nama" name="nama" type="text" value="{{ old('nama', $pengguna->nama) }}"
-                       required minlength="3" maxlength="100"
-                       class="w-full rounded-lg border {{ $errors->has('nama') ? 'border-red-400' : 'border-slate-300' }} px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#173F33]/30 focus:border-[#173F33]">
-                @error('nama')
-                    <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <div>
-                <label for="username" class="block text-sm font-medium text-slate-700 mb-1">
-                    Username <span class="text-red-600">*</span>
-                </label>
-                @if ($isEdit)
-                    <input id="username" type="text" value="{{ $pengguna->username }}" disabled
-                           class="w-full rounded-lg border border-slate-200 bg-slate-100 px-3.5 py-2.5 text-sm text-slate-500 font-mono">
-                    <p class="mt-1 text-xs text-slate-500">Username tidak dapat diubah setelah dibuat.</p>
-                @else
-                    <input id="username" name="username" type="text" value="{{ old('username') }}"
-                           required minlength="4" maxlength="50"
-                           class="w-full rounded-lg border {{ $errors->has('username') ? 'border-red-400' : 'border-slate-300' }} px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#173F33]/30 focus:border-[#173F33]">
-                    <p class="mt-1 text-xs text-slate-500">Hanya huruf kecil, angka, titik (.), dan garis bawah (_).</p>
-                    @error('username')
-                        <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                    @enderror
-                @endif
-            </div>
-
-            <div>
-                <label for="role_id" class="block text-sm font-medium text-slate-700 mb-1">
-                    Peran <span class="text-red-600">*</span>
-                </label>
-                <select id="role_id" name="role_id" required
-                        class="w-full rounded-lg border {{ $errors->has('role_id') ? 'border-red-400' : 'border-slate-300' }} bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#173F33]/30 focus:border-[#173F33]">
-                    <option value="">-- Pilih Peran --</option>
-                    @foreach ($roles as $role)
-                        <option value="{{ $role->id }}" @selected((int) old('role_id', $pengguna->role_id) === $role->id)>
-                            {{ $role->nama }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('role_id')
-                    <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
-
-            @unless ($isEdit)
-                <div>
-                    <label for="password" class="block text-sm font-medium text-slate-700 mb-1">
-                        Password Awal <span class="text-red-600">*</span>
+        <fieldset>
+            <legend class="field-label">Peran <span class="required-mark">*</span></legend>
+            <div class="grid gap-2 sm:grid-cols-2">
+                @foreach ($roles as $role)
+                    <label class="flex cursor-pointer gap-3 rounded-lg border border-slate-300 p-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/60 has-[:checked]:ring-1 has-[:checked]:ring-brand-600">
+                        <input type="radio" name="role_id" value="{{ $role->id }}" required class="mt-0.5 size-4 accent-brand-800"
+                               @checked((int) old('role_id', $pengguna->role_id) === $role->id)>
+                        <span>
+                            <span class="block text-sm font-medium text-slate-900">{{ $role->nama }}</span>
+                            <span class="mt-0.5 block text-xs text-slate-500">
+                                {{ $role->slug === 'admin' ? 'Semua fitur, termasuk kelola pengguna dan pembatalan surat.' : 'Ajukan nomor, unggah berkas, catat surat masuk, lihat arsip.' }}
+                            </span>
+                        </span>
                     </label>
-                    <input id="password" name="password" type="password" required minlength="8"
-                           class="w-full rounded-lg border {{ $errors->has('password') ? 'border-red-400' : 'border-slate-300' }} px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#173F33]/30 focus:border-[#173F33]">
-                    <p class="mt-1 text-xs text-slate-500">Minimal 8 karakter, mengandung huruf dan angka.</p>
-                    @error('password')
-                        <p class="mt-1.5 text-xs text-red-600">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="password_confirmation" class="block text-sm font-medium text-slate-700 mb-1">
-                        Konfirmasi Password <span class="text-red-600">*</span>
-                    </label>
-                    <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8"
-                           class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#173F33]/30 focus:border-[#173F33]">
-                </div>
-            @endunless
-
-            <div class="pt-2 flex items-center gap-3">
-                <button type="submit"
-                        class="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#173F33] hover:bg-[#123329] text-white text-sm font-medium transition cursor-pointer">
-                    {{ $isEdit ? 'Simpan Perubahan' : 'Simpan Pengguna' }}
-                </button>
-                <a href="{{ route('pengguna.index') }}"
-                   class="min-h-[44px] inline-flex items-center px-4 py-2.5 rounded-lg border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">
-                    Batal
-                </a>
+                @endforeach
             </div>
-        </form>
-    </div>
+            <x-field-error name="role_id" />
+        </fieldset>
+
+        @unless ($isEdit)
+            <div class="grid gap-5 sm:grid-cols-2">
+                <div>
+                    <label for="password" class="field-label">Password awal <span class="required-mark">*</span></label>
+                    <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password" class="field-input"
+                           @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
+                    <x-field-error name="password" />
+                </div>
+                <div>
+                    <label for="password_confirmation" class="field-label">Konfirmasi password <span class="required-mark">*</span></label>
+                    <input id="password_confirmation" name="password_confirmation" type="password" required minlength="8" autocomplete="new-password" class="field-input">
+                </div>
+                <p class="field-hint -mt-3 sm:col-span-2">Minimal 8 karakter, mengandung huruf dan angka. Sampaikan kepada pengguna dan minta diganti setelah login pertama.</p>
+            </div>
+        @endunless
+
+        <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+            <a href="{{ route('pengguna.index') }}" class="btn btn-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary" data-loading-text="Menyimpan…">{{ $isEdit ? 'Simpan perubahan' : 'Tambah pengguna' }}</button>
+        </div>
+    </form>
 @endsection

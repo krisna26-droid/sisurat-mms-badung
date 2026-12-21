@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Berkas surat bersifat privat dan hanya dilayani lewat BerkasController (PRD bagian 3 & 8),
+            // jadi rute bawaan /storage/{path} tidak didaftarkan.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

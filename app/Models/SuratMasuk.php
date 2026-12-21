@@ -12,6 +12,11 @@ class SuratMasuk extends Model
     public const STATUS_TERARSIP = 'terarsip';
     public const STATUS_DIBATALKAN = 'dibatalkan';
 
+    public const STATUS_LABEL = [
+        self::STATUS_TERARSIP => 'Terarsip',
+        self::STATUS_DIBATALKAN => 'Dibatalkan',
+    ];
+
     protected $table = 'surat_masuk';
 
     protected $fillable = [
@@ -33,6 +38,9 @@ class SuratMasuk extends Model
     protected function casts(): array
     {
         return [
+            'jenis_surat_id' => 'integer',
+            'dicatat_oleh' => 'integer',
+            'dibatalkan_oleh' => 'integer',
             'tanggal_surat' => 'date',
             'tanggal_diterima' => 'date',
             'dibatalkan_pada' => 'datetime',
@@ -85,8 +93,13 @@ class SuratMasuk extends Model
         return $this->hasMany(BerkasSurat::class, 'surat_masuk_id');
     }
 
-    public function pembuat(): BelongsTo
+    public function statusLabel(): string
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return self::STATUS_LABEL[$this->status] ?? ucfirst((string) $this->status);
+    }
+
+    public function isDibatalkan(): bool
+    {
+        return $this->status === self::STATUS_DIBATALKAN;
     }
 }

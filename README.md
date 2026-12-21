@@ -54,7 +54,7 @@ Aplikasi web internal ini menggantikan pencatatan buku agenda manual agar pegawa
 ### Langkah Setup
 1. **Clone repository**
    ```bash
-   git clone [https://github.com/krisna26-droid/sisurat-mms-badung.git](https://github.com/krisna26-droid/sisurat-mms-badung.git)
+   git clone https://github.com/krisna26-droid/sisurat-mms-badung.git
    cd sisurat-mms-badung
    ```
 
@@ -73,7 +73,7 @@ Aplikasi web internal ini menggantikan pencatatan buku agenda manual agar pegawa
 4. **Buat database MySQL** bernama `sisurat_mms_badung` (`utf8mb4_unicode_ci`) melalui phpMyAdmin, lalu sesuaikan `.env`:
    ```env
    APP_NAME="SiSurat MMS Badung"
-   APP_URL=[http://127.0.0.1:8001](http://127.0.0.1:8001)
+   APP_URL=http://127.0.0.1:8001
    APP_TIMEZONE=Asia/Makassar
    APP_LOCALE=id
    APP_FALLBACK_LOCALE=id
@@ -100,14 +100,40 @@ Aplikasi web internal ini menggantikan pencatatan buku agenda manual agar pegawa
 
 ---
 
-## Roadmap Modul Pengembangan
+## Pengujian
 
-- [x] **Setup Awal** — Inisialisasi Laravel 12, MySQL, Vite, dan repository GitHub
-- [ ] **M1 Fondasi** — Migration basis data, Eloquent models, konfigurasi penomoran, seeder RBAC & admin awal, layout dasar
-- [ ] **M2 Akses** — Login, logout, middleware akun aktif, RBAC (Gate & Policy), halaman galat
-- [ ] **M3 Pengguna** — Kelola akun pengguna oleh Administrator
-- [ ] **M4 Penomoran** — Pengajuan nomor surat keluar & penerbitan nomor otomatis secara atomik
-- [ ] **M5 Arsip Surat Keluar** — Unggah berkas privat & validasi isi berkas
-- [ ] **M6 Surat Masuk** — Pencatatan surat masuk beserta unggahan dokumen
-- [ ] **M7 Arsip & Dashboard** — Pencarian/filter arsip, detail & streaming berkas aman, dashboard peran
-- [ ] **Pengujian** — Black Box Testing, uji perbandingan waktu penomoran, dan User Acceptance Testing (UAT)
+```bash
+# Cepat (SQLite in-memory, sesuai phpunit.xml)
+php artisan test
+
+# Wajib sebelum rilis: jalankan juga di MySQL/MariaDB.
+# SQLite menganggap nama kolom yang salah sebagai teks biasa, sehingga bug seperti
+# kolom yang tidak ada bisa lolos di SQLite tetapi error di MySQL.
+# Buat dulu database kosong sisurat_test (utf8mb4_unicode_ci), lalu (PowerShell):
+$env:DB_CONNECTION="mysql"; $env:DB_DATABASE="sisurat_test"; php artisan test
+```
+
+---
+
+## Checklist Go-Live (Shared Hosting)
+
+- PHP 8.2+ dengan ekstensi `pdo_mysql`, `mbstring`, `fileinfo`, `openssl`.
+- `.env` produksi: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` sesuai domain (https), `SESSION_SECURE_COOKIE=true` bila memakai HTTPS.
+- Batas unggah PHP minimal `upload_max_filesize=5M` dan `post_max_size=26M` (5 berkas × 5 MB). Di cPanel: *MultiPHP INI Editor*.
+- `php artisan migrate --force --seed` sekali saja. Di produksi, seeder membuat akun `admin` dengan password acak yang dicetak di terminal (tidak ada akun demo `petugas`). Segera ganti lewat menu Ganti Password.
+- K-03: isi `PENOMORAN_COUNTER_AWAL` dengan nomor terakhir buku agenda **sebelum** nomor pertama diterbitkan. Nilai ini hanya dipakai saat tabel `penomoran_counter` masih kosong, jadi jangan menguji penomoran di database produksi sebelum go-live.
+- `npm run build`, lalu `php artisan config:cache route:cache view:cache`.
+- Folder `storage/` dan `bootstrap/cache/` harus dapat ditulis. Berkas surat tersimpan di `storage/app/private` dan hanya dapat dibuka lewat aplikasi; jangan jalankan `php artisan storage:link` untuk berkas ini.
+
+---
+
+## Status Modul
+
+- [x] **M1 Fondasi** — Migration, model imutabel, konfigurasi penomoran, seeder RBAC & admin awal
+- [x] **M2 Akses** — Login (rate limit 5/menit), logout, middleware akun aktif, RBAC Gate & Policy, halaman galat berbahasa Indonesia
+- [x] **M3 Pengguna** — Kelola akun, proteksi admin aktif terakhir, pencabutan sesi & cookie "Ingat saya"
+- [x] **M4 Penomoran** — Penerbitan atomik (`SELECT ... FOR UPDATE`), idempotensi token, reset tahunan WITA
+- [x] **M5 Arsip Surat Keluar** — Unggah 1–5 berkas privat, validasi MIME dari isi berkas, pembatalan khusus Admin
+- [x] **M6 Surat Masuk** — Pencatatan atomik beserta berkas, peringatan duplikat
+- [x] **M7 Arsip & Dashboard** — Pencarian/filter arsip, dashboard per peran
+- [ ] **Pengujian lapangan** — Black Box Testing di hosting, uji perbandingan waktu penomoran, UAT

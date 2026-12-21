@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\OperasiSuratDitolak;
 use App\Http\Requests\StoreSuratMasukRequest;
+use App\Models\BerkasSurat;
 use App\Models\JenisSurat;
 use App\Models\SuratMasuk;
 use App\Services\BerkasService;
@@ -10,7 +12,6 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
@@ -24,49 +25,48 @@ class SuratMasukController extends Controller
         return view('surat-masuk.create', [
             'jenisSuratList' => JenisSurat::aktif()->orderBy('nama')->get(),
             'hariIni' => Carbon::now($zonaWaktu)->toDateString(),
+            'maksBerkas' => BerkasSurat::MAKS_BERKAS,
+            'maksUkuranKb' => BerkasSurat::MAKS_UKURAN_KB,
         ]);
     }
 
+    /**
+     * Peringatan dini duplikat berdasarkan nomor surat asal + pengirim (FR-08).
+     */
     public function cekDuplikat(Request $request): JsonResponse
     {
-        $nomor = trim((string)$request->query('nomor_surat_asal', ''));
-        $pengirim = trim((string)$request->query('pengirim', ''));
+        $nomor = trim((string) $request->query('nomor_surat_asal', ''));
+        $pengirim = trim((string) $request->query('pengirim', ''));
 
-        $duplikat = $nomor !== '' && $pengirim !== ''
-            && SuratMasuk::where('nomor_surat_asal', $nomor)
+        if ($nomor === '' || $pengirim === '' || mb_strlen($nomor) > 100 || mb_strlen($pengirim) > 255) {
+            return response()->json(['duplikat' => false, 'surat' => null]);
+        }
+
+        $surat = SuratMasuk::where('nomor_surat_asal', $nomor)
             ->where('pengirim', $pengirim)
-            ->exists();
+            ->latest('id')
+            ->first(['id', 'tanggal_diterima', 'status']);
 
-        return response()->json(['duplikat' => $duplikat]);
+        return response()->json([
+            'duplikat' => $surat !== null,
+            'surat' => $surat ? [
+                'tanggal_diterima' => $surat->tanggal_diterima?->translatedFormat('d F Y'),
+                'status' => $surat->statusLabel(),
+                'url' => route('surat-masuk.show', $surat),
+            ] : null,
+        ]);
     }
 
     public function store(StoreSuratMasukRequest $request, BerkasService $berkasService): RedirectResponse
     {
-        $data = $request->validated();
-
         try {
-            $surat = DB::transaction(function () use ($data, $request, $berkasService): SuratMasuk {
-                $suratMasuk = SuratMasuk::create([
-                    'nomor_surat_asal' => $data['nomor_surat_asal'],
-                    'pengirim' => $data['pengirim'],
-                    'kategori' => $data['kategori'],
-                    'jenis_surat_id' => $data['jenis_surat_id'] ?? null,
-                    'perihal' => $data['perihal'],
-                    'tanggal_surat' => $data['tanggal_surat'],
-                    'tanggal_diterima' => $data['tanggal_diterima'],
-                    'keterangan' => $data['keterangan'] ?? null,
-                    'status' => SuratMasuk::STATUS_TERARSIP,
-                    'dicatat_oleh' => $request->user()->id,
-                ]);
-
-                $berkasService->simpanUntukSuratMasuk(
-                    $suratMasuk,
-                    $request->file('berkas', []),
-                    $request->user()
-                );
-
-                return $suratMasuk;
-            });
+            $surat = $berkasService->arsipkanSuratMasuk(
+                $request->validated(),
+                $request->file('berkas', []),
+                $request->user()
+            );
+        } catch (OperasiSuratDitolak $e) {
+            return back()->withInput()->with('error', $e->getMessage());
         } catch (Throwable $e) {
             Log::error('Gagal menyimpan surat masuk.', [
                 'user_id' => $request->user()->id,

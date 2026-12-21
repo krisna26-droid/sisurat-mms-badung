@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -31,6 +33,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
+            'role_id' => 'integer',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
@@ -72,5 +75,34 @@ class User extends Authenticatable
         }
 
         return in_array($slug, $this->cachedPermissionSlugs, true);
+    }
+
+    /**
+     * Inisial nama untuk avatar teks (mis. "Ni Kadek Sri" → "NK").
+     */
+    public function inisial(): string
+    {
+        $kata = preg_split('/\s+/', trim((string) $this->nama)) ?: [];
+
+        return Str::upper(collect($kata)->filter()->take(2)->map(fn ($k) => Str::substr($k, 0, 1))->implode('')) ?: '?';
+    }
+
+    /**
+     * Cabut seluruh sesi aktif pengguna dan ganti remember token, sehingga cookie
+     * "Ingat saya" di perangkat lain tidak bisa dipakai untuk masuk kembali.
+     *
+     * @param  string|null  $kecualiSessionId  sesi yang dipertahankan (sesi saat ini)
+     */
+    public function cabutSemuaSesi(?string $kecualiSessionId = null): void
+    {
+        $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+
+        $query = DB::table('sessions')->where('user_id', $this->id);
+
+        if ($kecualiSessionId !== null) {
+            $query->where('id', '!=', $kecualiSessionId);
+        }
+
+        $query->delete();
     }
 }

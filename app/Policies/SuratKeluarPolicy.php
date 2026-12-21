@@ -17,7 +17,7 @@ class SuratKeluarPolicy
             return false;
         }
 
-        return $user->isAdmin() || $suratKeluar->diajukan_oleh === $user->id;
+        return $user->isAdmin() || (int) $suratKeluar->diajukan_oleh === (int) $user->id;
     }
 
     public function batalkan(User $user, SuratKeluar $suratKeluar): bool

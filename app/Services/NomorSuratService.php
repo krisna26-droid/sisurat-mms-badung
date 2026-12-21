@@ -7,48 +7,64 @@ use App\Models\PenomoranCounter;
 use App\Models\SuratKeluar;
 use App\Models\User;
 use Carbon\Carbon;
-use Illuminate\Database\QueryException;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 class NomorSuratService
 {
+    /**
+     * Terbitkan nomor surat keluar secara atomik (FR-05, FR-06).
+     *
+     * Urutan dijaga dengan mengunci baris penomoran_counter (SELECT ... FOR UPDATE), sehingga
+     * permintaan bersamaan selalu antre dan tidak pernah menghasilkan nomor kembar.
+     * Token pengajuan (UUID) membuat pengiriman ulang mengembalikan surat yang sama.
+     *
+     * @param  array{token_pengajuan: string, kategori: string, jenis_surat_id: int|string, perihal: string, tujuan: string, keterangan?: string|null}  $data
+     */
     public function terbitkanNomor(array $data, User $pengaju): SuratKeluar
     {
-        // Cegah penerbitan ganda akibat klik berulang atau muat ulang halaman
+        // Jalur cepat untuk klik ganda yang datang setelah pengajuan pertama selesai.
         $sudahAda = SuratKeluar::where('token_pengajuan', $data['token_pengajuan'])->first();
         if ($sudahAda) {
             return $sudahAda;
         }
 
-        return DB::transaction(function () use ($data, $pengaju): SuratKeluar {
-            // Cek ulang di dalam transaksi untuk proteksi paralel dengan token sama
-            $sudahAda = SuratKeluar::where('token_pengajuan', $data['token_pengajuan'])->first();
+        $sekarang = $this->sekarang();
+        $lingkup = (string) config('penomoran.lingkup_default', 'KELUAR');
+
+        // Baris counter tahun berjalan disiapkan DI LUAR transaksi penerbitan. Membuatnya di dalam
+        // transaksi setelah SELECT ... FOR UPDATE yang kosong memicu gap lock dan deadlock di InnoDB.
+        $this->pastikanCounterTersedia($lingkup, $sekarang->year);
+
+        return DB::transaction(function () use ($data, $pengaju, $sekarang, $lingkup): SuratKeluar {
+            $counter = PenomoranCounter::where('lingkup', $lingkup)
+                ->where('tahun', $sekarang->year)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Dicek ulang setelah memegang kunci: pengajuan paralel dengan token yang sama
+            // pasti sudah selesai di sini, sehingga cukup kembalikan hasilnya.
+            $sudahAda = SuratKeluar::where('token_pengajuan', $data['token_pengajuan'])
+                ->lockForUpdate()
+                ->first();
             if ($sudahAda) {
                 return $sudahAda;
             }
 
-            $zonaWaktu = (string) config('penomoran.zona_waktu', 'Asia/Makassar');
-            $sekarang = Carbon::now($zonaWaktu);
-            $tahun = $sekarang->year;
-            $lingkup = (string) config('penomoran.lingkup_default', 'KELUAR');
-
-            $counter = $this->ambilDanKunciCounter($lingkup, $tahun);
-            $noUrut = $counter->nomor_terakhir + 1;
-
+            $noUrut = (int) $counter->nomor_terakhir + 1;
             $jenisSurat = JenisSurat::findOrFail($data['jenis_surat_id']);
-            $nomorSurat = $this->susunNomor($noUrut, $jenisSurat->kode, $data['kategori'], $sekarang);
 
             $surat = SuratKeluar::create([
                 'token_pengajuan' => $data['token_pengajuan'],
                 'lingkup' => $lingkup,
-                'tahun' => $tahun,
+                'tahun' => $sekarang->year,
                 'no_urut' => $noUrut,
-                'nomor_surat' => $nomorSurat,
+                'nomor_surat' => $this->susunNomor($this->formatUrut($noUrut), $jenisSurat->kode, $data['kategori'], $sekarang),
                 'kategori' => $data['kategori'],
                 'jenis_surat_id' => $jenisSurat->id,
                 'perihal' => $data['perihal'],
                 'tujuan' => $data['tujuan'],
-                'tanggal_surat' => $sekarang->toDateString(),
+                'tanggal_surat' => $sekarang->toDateString(), // K-14: selalu hari ini (WITA), tanpa backdate
                 'keterangan' => $data['keterangan'] ?? null,
                 'status' => SuratKeluar::STATUS_MENUNGGU,
                 'diajukan_oleh' => $pengaju->id,
@@ -60,46 +76,59 @@ class NomorSuratService
         }, 3);
     }
 
-    private function ambilDanKunciCounter(string $lingkup, int $tahun): PenomoranCounter
+    /**
+     * Contoh tampilan format nomor untuk antarmuka, tanpa memesan nomor apa pun.
+     */
+    public function contohFormat(string $kodeJenis = '{KODE}', string $kategori = 'internal'): string
     {
-        $counter = PenomoranCounter::where('lingkup', $lingkup)
-            ->where('tahun', $tahun)
-            ->lockForUpdate()
-            ->first();
+        $padding = max(1, (int) config('penomoran.padding_digit', 3));
 
-        if ($counter) {
-            return $counter;
-        }
-
-        // Nilai awal counter go-live hanya dipakai jika belum pernah ada counter sama sekali untuk lingkup ini;
-        // pergantian tahun berikutnya otomatis reset ke 0 (sehingga nomor pertama = 001).
-        $pernahAdaSebelumnya = PenomoranCounter::where('lingkup', $lingkup)->exists();
-        $nilaiAwal = $pernahAdaSebelumnya ? 0 : (int) config('penomoran.nilai_awal_counter', 0);
-
-        try {
-            PenomoranCounter::create([
-                'lingkup' => $lingkup,
-                'tahun' => $tahun,
-                'nomor_terakhir' => $nilaiAwal,
-            ]);
-        } catch (QueryException) {
-            // Jika 2 request bersamaan membuat baris tahun baru, lanjut kunci baris yang sudah terbuat
-        }
-
-        return PenomoranCounter::where('lingkup', $lingkup)
-            ->where('tahun', $tahun)
-            ->lockForUpdate()
-            ->firstOrFail();
+        return $this->susunNomor(str_repeat('#', $padding), $kodeJenis, $kategori, $this->sekarang());
     }
 
-    private function susunNomor(int $noUrut, string $kodeJenis, string $kategori, Carbon $tanggal): string
+    private function sekarang(): CarbonInterface
+    {
+        return Carbon::now((string) config('penomoran.zona_waktu', 'Asia/Makassar'));
+    }
+
+    /**
+     * Buat baris counter tahun berjalan bila belum ada (INSERT IGNORE, aman untuk permintaan bersamaan).
+     * K-02: setiap tahun baru mulai dari 0 (nomor pertama 001).
+     * K-03: nilai awal go-live hanya dipakai saat lingkup ini belum pernah punya counter sama sekali.
+     */
+    private function pastikanCounterTersedia(string $lingkup, int $tahun): void
+    {
+        $sudahAda = PenomoranCounter::where('lingkup', $lingkup)->where('tahun', $tahun)->exists();
+        if ($sudahAda) {
+            return;
+        }
+
+        $pernahAdaSebelumnya = PenomoranCounter::where('lingkup', $lingkup)->exists();
+        $nilaiAwal = $pernahAdaSebelumnya ? 0 : max(0, (int) config('penomoran.nilai_awal_counter', 0));
+
+        PenomoranCounter::query()->insertOrIgnore([
+            'lingkup' => $lingkup,
+            'tahun' => $tahun,
+            'nomor_terakhir' => $nilaiAwal,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function formatUrut(int $noUrut): string
+    {
+        $padding = max(1, (int) config('penomoran.padding_digit', 3));
+
+        return str_pad((string) $noUrut, $padding, '0', STR_PAD_LEFT);
+    }
+
+    private function susunNomor(string $noUrut, string $kodeJenis, string $kategori, CarbonInterface $tanggal): string
     {
         $pola = (string) config('penomoran.pola_format', '{NO}/{KODE_JENIS}/MMS-BDG/{BULAN_ROMAWI}/{TAHUN}');
-        $padding = max(1, (int) config('penomoran.padding_digit', 3));
         $romawi = config('penomoran.bulan_romawi', []);
 
         $pengganti = [
-            '{NO}' => str_pad((string) $noUrut, $padding, '0', STR_PAD_LEFT),
+            '{NO}' => $noUrut,
             '{KODE_JENIS}' => strtoupper($kodeJenis),
             '{KATEGORI}' => strtoupper($kategori),
             '{BULAN_ROMAWI}' => $romawi[$tanggal->month] ?? (string) $tanggal->month,
