@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSuratKeluarRequest;
+use App\Models\BerkasSurat;
 use App\Models\JenisSurat;
 use App\Models\SuratKeluar;
 use App\Services\NomorSuratService;
@@ -15,7 +16,7 @@ use Throwable;
 
 class SuratKeluarController extends Controller
 {
-    public function create(): View
+    public function create(NomorSuratService $nomorSuratService): View
     {
         $zonaWaktu = (string) config('penomoran.zona_waktu', 'Asia/Makassar');
 
@@ -23,6 +24,7 @@ class SuratKeluarController extends Controller
             'jenisSuratList' => JenisSurat::aktif()->orderBy('nama')->get(),
             'tokenPengajuan' => (string) Str::uuid(),
             'tanggalHariIni' => Carbon::now($zonaWaktu)->translatedFormat('d F Y'),
+            'contohFormat' => $nomorSuratService->contohFormat('{KODE}'),
         ]);
     }
 
@@ -46,7 +48,9 @@ class SuratKeluarController extends Controller
 
         return redirect()
             ->route('surat-keluar.show', $surat)
-            ->with('status', 'Nomor surat berhasil diterbitkan. Jangan lupa unggah dokumen setelah surat selesai ditandatangani.');
+            ->with('status', $surat->wasRecentlyCreated
+                ? 'Nomor surat berhasil diterbitkan. Unggah dokumennya setelah surat selesai ditandatangani.'
+                : 'Pengajuan ini sudah diproses sebelumnya. Berikut nomor yang telah terbit.');
     }
 
     public function show(SuratKeluar $suratKeluar): View
@@ -55,6 +59,8 @@ class SuratKeluarController extends Controller
 
         return view('surat-keluar.show', [
             'surat' => $suratKeluar,
+            'maksBerkas' => BerkasSurat::MAKS_BERKAS,
+            'maksUkuranKb' => BerkasSurat::MAKS_UKURAN_KB,
         ]);
     }
 }

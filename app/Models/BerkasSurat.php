@@ -10,6 +10,13 @@ class BerkasSurat extends Model
 {
     public const UPDATED_AT = null;
 
+    /** MIME yang diizinkan (dicek dari isi biner berkas, bukan ekstensi). */
+    public const MIME_DIIZINKAN = ['application/pdf', 'image/jpeg', 'image/png'];
+
+    public const MAKS_BERKAS = 5;
+
+    public const MAKS_UKURAN_KB = 5120;
+
     protected $table = 'berkas_surat';
 
     protected $fillable = [
@@ -26,6 +33,10 @@ class BerkasSurat extends Model
     protected function casts(): array
     {
         return [
+            'surat_keluar_id' => 'integer',
+            'surat_masuk_id' => 'integer',
+            'ukuran_byte' => 'integer',
+            'diunggah_oleh' => 'integer',
             'created_at' => 'datetime',
         ];
     }
@@ -63,5 +74,31 @@ class BerkasSurat extends Model
     public function pengunggah(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diunggah_oleh');
+    }
+
+    public function isPdf(): bool
+    {
+        return $this->mime_type === 'application/pdf';
+    }
+
+    public function labelTipe(): string
+    {
+        return match ($this->mime_type) {
+            'application/pdf' => 'PDF',
+            'image/jpeg' => 'JPG',
+            'image/png' => 'PNG',
+            default => strtoupper((string) str($this->mime_type)->afterLast('/')),
+        };
+    }
+
+    public function ukuranTerbaca(): string
+    {
+        $byte = (int) $this->ukuran_byte;
+
+        if ($byte >= 1048576) {
+            return number_format($byte / 1048576, 1, ',', '.') . ' MB';
+        }
+
+        return number_format(max($byte, 1) / 1024, 0, ',', '.') . ' KB';
     }
 }

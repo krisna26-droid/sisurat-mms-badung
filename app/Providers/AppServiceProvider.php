@@ -2,14 +2,32 @@
 
 namespace App\Providers;
 
+use App\Models\BerkasSurat;
 use App\Models\User;
+use App\Policies\BerkasPolicy;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
-use App\Models\BerkasSurat;
-use App\Policies\BerkasPolicy;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Daftar slug hak akses yang didaftarkan sebagai Gate (PRD bagian 4).
+     * Sumber kebenaran pemetaan peran → hak akses tetap tabel role_permission.
+     */
+    public const PERMISSIONS = [
+        'dashboard.lihat',
+        'dashboard.pantau-semua',
+        'nomor.ajukan',
+        'surat-keluar.unggah',
+        'surat-masuk.catat',
+        'arsip.lihat',
+        'berkas.akses',
+        'surat.batalkan',
+        'pengguna.kelola',
+        'profil.password',
+    ];
+
     public function register(): void
     {
         //
@@ -17,22 +35,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $permissions = [
-            'dashboard.lihat',
-            'dashboard.pantau-semua',
-            'nomor.ajukan',
-            'surat-keluar.unggah',
-            'surat-masuk.catat',
-            'arsip.lihat',
-            'berkas.akses',
-            'surat.batalkan',
-            'pengguna.kelola',
-            'profil.password',
-        ];
+        Paginator::defaultView('pagination.default');
 
-        foreach ($permissions as $slug) {
-            Gate::define($slug, fn(User $user): bool => $user->is_active && $user->hasPermission($slug));
-            Gate::policy(BerkasSurat::class, BerkasPolicy::class);
+        Gate::policy(BerkasSurat::class, BerkasPolicy::class);
+
+        foreach (self::PERMISSIONS as $slug) {
+            Gate::define($slug, fn (User $user): bool => $user->is_active && $user->hasPermission($slug));
         }
     }
 }

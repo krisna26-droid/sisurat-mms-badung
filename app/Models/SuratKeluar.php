@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,15 @@ class SuratKeluar extends Model
     public const STATUS_MENUNGGU = 'menunggu_unggahan';
     public const STATUS_TERARSIP = 'terarsip';
     public const STATUS_DIBATALKAN = 'dibatalkan';
+
+    public const STATUS_LABEL = [
+        self::STATUS_MENUNGGU => 'Menunggu Unggahan',
+        self::STATUS_TERARSIP => 'Terarsip',
+        self::STATUS_DIBATALKAN => 'Dibatalkan',
+    ];
+
+    /** Batas hari sebelum surat menunggu unggahan diberi penanda terlambat (PRD 5.6). */
+    public const TENGGAT_UNGGAH_HARI = 7;
 
     protected $table = 'surat_keluar';
 
@@ -38,6 +48,11 @@ class SuratKeluar extends Model
     protected function casts(): array
     {
         return [
+            'tahun' => 'integer',
+            'no_urut' => 'integer',
+            'jenis_surat_id' => 'integer',
+            'diajukan_oleh' => 'integer',
+            'dibatalkan_oleh' => 'integer',
             'tanggal_surat' => 'date',
             'diarsipkan_pada' => 'datetime',
             'dibatalkan_pada' => 'datetime',
@@ -77,6 +92,11 @@ class SuratKeluar extends Model
         });
     }
 
+    public function scopeMenungguUnggahan(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_MENUNGGU);
+    }
+
     public function jenisSurat(): BelongsTo
     {
         return $this->belongsTo(JenisSurat::class);
@@ -96,8 +116,29 @@ class SuratKeluar extends Model
     {
         return $this->hasMany(BerkasSurat::class, 'surat_keluar_id');
     }
-    public function pembuat(): BelongsTo
+
+    public function statusLabel(): string
     {
-        return $this->belongsTo(User::class, 'created_by');
+        return self::STATUS_LABEL[$this->status] ?? ucfirst((string) $this->status);
+    }
+
+    public function isDibatalkan(): bool
+    {
+        return $this->status === self::STATUS_DIBATALKAN;
+    }
+
+    public function isMenungguUnggahan(): bool
+    {
+        return $this->status === self::STATUS_MENUNGGU;
+    }
+
+    /**
+     * Surat bernomor yang belum diunggah berkasnya lebih dari batas tenggat.
+     */
+    public function lewatTenggatUnggah(): bool
+    {
+        return $this->isMenungguUnggahan()
+            && $this->created_at !== null
+            && $this->created_at->lt(now()->subDays(self::TENGGAT_UNGGAH_HARI));
     }
 }

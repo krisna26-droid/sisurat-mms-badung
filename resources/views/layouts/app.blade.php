@@ -2,188 +2,190 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#173f33">
     <title>@yield('title', 'Dashboard') — {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
     @php
         $user = auth()->user();
-        $is = fn (string $pattern) => request()->routeIs($pattern);
-        $urlAtauKosong = fn (string $name) => Route::has($name) ? route($name) : '#';
+        $aktif = fn (string ...$pola) => request()->routeIs(...$pola) ? 'page' : null;
     @endphp
 
-    <div class="min-h-screen flex flex-col lg:flex-row">
-        {{-- Sidebar Desktop (>= 1024px) --}}
-        <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#173F33] text-white">
-            <div class="px-6 py-5 border-b border-white/10">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center font-bold text-amber-300 text-sm shrink-0">
-                        MMS
-                    </div>
-                    <div class="min-w-0">
-                        <p class="font-semibold text-sm leading-tight truncate">SiSurat MMS</p>
-                        <p class="text-[11px] text-emerald-200/80 leading-tight mt-0.5">Majelis Madya Subak Badung</p>
-                    </div>
-                </div>
+    <a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow">
+        Lewati ke konten
+    </a>
+
+    {{-- Sidebar desktop (≥ 1024px) --}}
+    <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-brand-800 text-white lg:flex">
+        <div class="flex items-center gap-3 px-5 py-5">
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-xs font-bold tracking-wide text-amber-300">MMS</span>
+            <div class="min-w-0">
+                <p class="truncate text-sm font-semibold leading-tight">SiSurat MMS Badung</p>
+                <p class="mt-0.5 text-[11px] leading-tight text-brand-200/80">Penomoran &amp; Arsip Surat</p>
             </div>
-
-            <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Navigasi Utama">
-                <a href="{{ route('dashboard') }}"
-                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ $is('dashboard') ? 'bg-white/15 text-white' : 'text-emerald-100 hover:bg-white/10' }}">
-                    <span>Dashboard</span>
-                </a>
-
-                <a href="{{ $urlAtauKosong('surat-keluar.create') }}"
-                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ $is('surat-keluar.*') ? 'bg-white/15 text-white' : 'text-emerald-100 hover:bg-white/10' }} {{ !Route::has('surat-keluar.create') ? 'opacity-50 pointer-events-none' : '' }}">
-                    <span>Ajukan Nomor</span>
-                </a>
-
-                <a href="{{ $urlAtauKosong('surat-masuk.create') }}"
-                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ $is('surat-masuk.*') ? 'bg-white/15 text-white' : 'text-emerald-100 hover:bg-white/10' }} {{ !Route::has('surat-masuk.create') ? 'opacity-50 pointer-events-none' : '' }}">
-                    <span>Catat Surat Masuk</span>
-                </a>
-
-                <a href="{{ $urlAtauKosong('arsip.index') }}"
-                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ $is('arsip.*') ? 'bg-white/15 text-white' : 'text-emerald-100 hover:bg-white/10' }} {{ !Route::has('arsip.index') ? 'opacity-50 pointer-events-none' : '' }}">
-                    <span>Arsip Surat</span>
-                </a>
-
-                @can('pengguna.kelola')
-                    <div class="pt-4 mt-4 border-t border-white/10">
-                        <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-emerald-300/70">
-                            Administrasi
-                        </p>
-                        <a href="{{ $urlAtauKosong('pengguna.index') }}"
-                           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition {{ $is('pengguna.*') ? 'bg-white/15 text-white' : 'text-emerald-100 hover:bg-white/10' }} {{ !Route::has('pengguna.index') ? 'opacity-50 pointer-events-none' : '' }}">
-                            <span>Kelola Pengguna</span>
-                        </a>
-                    </div>
-                @endcan
-            </nav>
-
-            <div class="p-4 border-t border-white/10 text-xs text-emerald-200/80">
-                <p class="font-medium text-white truncate">{{ $user->nama }}</p>
-                <p class="mt-0.5">{{ $user->role?->nama ?? '-' }}</p>
-            </div>
-        </aside>
-
-        {{-- Area Konten Utama --}}
-        <div class="flex-1 flex flex-col lg:pl-64 pb-20 lg:pb-0">
-            {{-- Topbar --}}
-            <header class="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="lg:hidden w-8 h-8 rounded-lg bg-[#173F33] text-amber-300 flex items-center justify-center font-bold text-xs shrink-0">
-                        MMS
-                    </div>
-                    <h1 class="text-lg sm:text-xl font-semibold text-slate-900 truncate">
-                        @yield('page_title', 'Dashboard')
-                    </h1>
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <div class="hidden sm:block text-right">
-                        <p class="text-sm font-medium text-slate-900 leading-tight">{{ $user->nama }}</p>
-                        <p class="text-xs text-slate-500">{{ $user->role?->nama ?? '-' }}</p>
-                    </div>
-
-                    <a href="{{ route('profil.password.edit') }}"
-                       class="hidden sm:inline-flex items-center px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 transition">
-                        Ganti Password
-                    </a>
-
-                    <form method="POST" action="{{ route('logout') }}" class="hidden sm:inline">
-                        @csrf
-                        <button type="submit"
-                                class="inline-flex items-center px-3 py-2 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-red-50 hover:text-red-700 transition cursor-pointer">
-                            Keluar
-                        </button>
-                    </form>
-                </div>
-            </header>
-
-            {{-- Flash Message --}}
-            <main class="flex-1 px-4 sm:px-6 py-6 max-w-6xl w-full mx-auto">
-                @if (session('status'))
-                    <div id="flash-status" role="status"
-                         class="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-3">
-                        <span>{{ session('status') }}</span>
-                        <button type="button" onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900 font-semibold px-1 cursor-pointer">&times;</button>
-                    </div>
-                @endif
-
-                @if (session('error'))
-                    <div role="alert"
-                         class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                        {{ session('error') }}
-                    </div>
-                @endif
-
-                @yield('content')
-            </main>
         </div>
-    </div>
 
-    {{-- Navigasi Bawah Mobile (< 1024px) --}}
-    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 grid grid-cols-4 gap-1" aria-label="Navigasi Mobile">
-        <a href="{{ route('dashboard') }}"
-           class="flex flex-col items-center justify-center min-h-[44px] rounded-lg text-[11px] font-medium {{ $is('dashboard') ? 'text-[#173F33] bg-emerald-50' : 'text-slate-600' }}">
-            <span>Dashboard</span>
-        </a>
+        <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-3" aria-label="Navigasi utama">
+            <div class="space-y-0.5">
+                <a href="{{ route('dashboard') }}" class="nav-link" aria-current="{{ $aktif('dashboard') }}">
+                    <x-icon name="home" />Dashboard
+                </a>
+            </div>
 
-        <a href="{{ $urlAtauKosong('surat-keluar.create') }}"
-           class="flex flex-col items-center justify-center min-h-[44px] rounded-lg text-[11px] font-semibold bg-[#173F33] text-white {{ !Route::has('surat-keluar.create') ? 'opacity-50 pointer-events-none' : '' }}">
-            <span>+ Nomor</span>
-        </a>
-
-        <a href="{{ $urlAtauKosong('arsip.index') }}"
-           class="flex flex-col items-center justify-center min-h-[44px] rounded-lg text-[11px] font-medium {{ $is('arsip.*') ? 'text-[#173F33] bg-emerald-50' : 'text-slate-600' }} {{ !Route::has('arsip.index') ? 'opacity-50 pointer-events-none' : '' }}">
-            <span>Arsip</span>
-        </a>
-
-        <button type="button" onclick="document.getElementById('mobile-account-sheet').classList.toggle('hidden')"
-                class="flex flex-col items-center justify-center min-h-[44px] rounded-lg text-[11px] font-medium text-slate-600 cursor-pointer">
-            <span>Akun</span>
-        </button>
-    </nav>
-
-    {{-- Menu Akun Mobile --}}
-    <div id="mobile-account-sheet" class="hidden lg:hidden fixed inset-0 z-40 bg-slate-900/40" onclick="if(event.target === this) this.classList.add('hidden')">
-        <div class="absolute bottom-16 inset-x-3 bg-white rounded-xl shadow-lg border border-slate-200 p-4 space-y-2">
-            <div class="pb-3 border-b border-slate-100">
-                <p class="text-sm font-semibold text-slate-900">{{ $user->nama }}</p>
-                <p class="text-xs text-slate-500">{{ $user->role?->nama ?? '-' }} ({{ $user->username }})</p>
+            <div class="space-y-0.5">
+                <p class="nav-section">Surat</p>
+                @can('nomor.ajukan')
+                    <a href="{{ route('surat-keluar.create') }}" class="nav-link" aria-current="{{ $aktif('surat-keluar.create') }}">
+                        <x-icon name="file-plus" />Ajukan Nomor
+                    </a>
+                @endcan
+                @can('surat-masuk.catat')
+                    <a href="{{ route('surat-masuk.create') }}" class="nav-link" aria-current="{{ $aktif('surat-masuk.create') }}">
+                        <x-icon name="inbox" />Catat Surat Masuk
+                    </a>
+                @endcan
+                @can('arsip.lihat')
+                    <a href="{{ route('arsip.index') }}" class="nav-link" aria-current="{{ $aktif('arsip.*', 'surat-keluar.show', 'surat-masuk.show') }}">
+                        <x-icon name="archive" />Arsip Surat
+                    </a>
+                @endcan
             </div>
 
             @can('pengguna.kelola')
-                <a href="{{ $urlAtauKosong('pengguna.index') }}"
-                   class="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 {{ !Route::has('pengguna.index') ? 'opacity-50 pointer-events-none' : '' }}">
-                    Kelola Pengguna
-                </a>
+                <div class="space-y-0.5">
+                    <p class="nav-section">Administrasi</p>
+                    <a href="{{ route('pengguna.index') }}" class="nav-link" aria-current="{{ $aktif('pengguna.*') }}">
+                        <x-icon name="users" />Kelola Pengguna
+                    </a>
+                </div>
             @endcan
+        </nav>
 
-            <a href="{{ route('profil.password.edit') }}"
-               class="block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">
-                Ganti Password
-            </a>
-
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit"
-                        class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-red-700 hover:bg-red-50 cursor-pointer">
-                    Keluar
-                </button>
-            </form>
+        <div class="border-t border-white/10 p-3">
+            <div class="flex items-center gap-3 px-2 py-2">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">{{ $user->inisial() }}</span>
+                <div class="min-w-0">
+                    <p class="truncate text-sm font-medium text-white">{{ $user->nama }}</p>
+                    <p class="truncate text-xs text-brand-200/80">{{ $user->role?->nama ?? '-' }} · {{ $user->username }}</p>
+                </div>
+            </div>
+            <div class="mt-1 space-y-0.5">
+                @can('profil.password')
+                    <a href="{{ route('profil.password.edit') }}" class="nav-link" aria-current="{{ $aktif('profil.*') }}">
+                        <x-icon name="key" />Ganti Password
+                    </a>
+                @endcan
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="nav-link w-full cursor-pointer">
+                        <x-icon name="log-out" />Keluar
+                    </button>
+                </form>
+            </div>
         </div>
+    </aside>
+
+    {{-- Topbar mobile & tablet (< 1024px) --}}
+    <header class="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur lg:hidden">
+        <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-2.5">
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-800 text-[10px] font-bold tracking-wide text-amber-300">MMS</span>
+            <span class="truncate text-sm font-semibold text-slate-900">SiSurat MMS Badung</span>
+        </a>
+        <button type="button" data-modal-open="menu-akun" class="flex size-9 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-800 ring-1 ring-brand-100"
+                aria-label="Menu akun">
+            {{ $user->inisial() }}
+        </button>
+    </header>
+
+    <div class="lg:pl-64">
+        <main id="konten" class="mx-auto w-full max-w-6xl px-4 pt-5 pb-28 sm:px-6 sm:pt-7 lg:px-8 lg:pb-10">
+            @if (session('status'))
+                <div data-flash="auto" role="status" class="alert alert-success mb-5 items-start">
+                    <x-icon name="check-circle" />
+                    <p class="flex-1">{{ session('status') }}</p>
+                    <button type="button" data-flash-close class="-my-1 -mr-1 rounded p-1 text-emerald-700 hover:bg-emerald-100" aria-label="Tutup pesan">
+                        <x-icon name="x" class="size-4" />
+                    </button>
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div data-flash role="alert" class="alert alert-danger mb-5 items-start">
+                    <x-icon name="alert-circle" />
+                    <p class="flex-1">{{ session('error') }}</p>
+                    <button type="button" data-flash-close class="-my-1 -mr-1 rounded p-1 text-red-700 hover:bg-red-100" aria-label="Tutup pesan">
+                        <x-icon name="x" class="size-4" />
+                    </button>
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
     </div>
 
-    <script>
-        const flash = document.getElementById('flash-status');
-        if (flash) {
-            setTimeout(() => flash.remove(), 5000);
-        }
-    </script>
+    {{-- Tab bar mobile (< 1024px) --}}
+    <nav class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1 border-t border-slate-200 bg-white px-1.5 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Navigasi mobile">
+        <a href="{{ route('dashboard') }}" class="tabbar-link" aria-current="{{ $aktif('dashboard') }}">
+            <x-icon name="home" />Beranda
+        </a>
+        @can('nomor.ajukan')
+            <a href="{{ route('surat-keluar.create') }}" class="tabbar-link" aria-current="{{ $aktif('surat-keluar.create') }}">
+                <x-icon name="file-plus" />Ajukan
+            </a>
+        @endcan
+        @can('surat-masuk.catat')
+            <a href="{{ route('surat-masuk.create') }}" class="tabbar-link" aria-current="{{ $aktif('surat-masuk.create') }}">
+                <x-icon name="inbox" />Surat Masuk
+            </a>
+        @endcan
+        @can('arsip.lihat')
+            <a href="{{ route('arsip.index') }}" class="tabbar-link" aria-current="{{ $aktif('arsip.*', 'surat-keluar.show', 'surat-masuk.show') }}">
+                <x-icon name="archive" />Arsip
+            </a>
+        @endcan
+        <button type="button" data-modal-open="menu-akun" class="tabbar-link cursor-pointer" aria-current="{{ $aktif('pengguna.*', 'profil.*') }}">
+            <x-icon name="user" />Akun
+        </button>
+    </nav>
+
+    {{-- Menu akun mobile --}}
+    <dialog id="menu-akun" data-modal aria-label="Menu akun"
+            class="modal mt-auto mb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div class="p-4">
+            <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-800 text-sm font-semibold text-white">{{ $user->inisial() }}</span>
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-semibold text-slate-900">{{ $user->nama }}</p>
+                    <p class="truncate text-xs text-slate-500">{{ $user->role?->nama ?? '-' }} · {{ $user->username }}</p>
+                </div>
+                <button type="button" data-modal-close class="btn btn-ghost btn-sm px-2" aria-label="Tutup">
+                    <x-icon name="x" />
+                </button>
+            </div>
+            <div class="mt-2 space-y-0.5">
+                @can('pengguna.kelola')
+                    <a href="{{ route('pengguna.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                        <x-icon name="users" class="size-[18px] text-slate-500" />Kelola Pengguna
+                    </a>
+                @endcan
+                @can('profil.password')
+                    <a href="{{ route('profil.password.edit') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                        <x-icon name="key" class="size-[18px] text-slate-500" />Ganti Password
+                    </a>
+                @endcan
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium text-red-700 hover:bg-red-50">
+                        <x-icon name="log-out" class="size-[18px]" />Keluar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </dialog>
+
     @stack('scripts')
 </body>
 </html>

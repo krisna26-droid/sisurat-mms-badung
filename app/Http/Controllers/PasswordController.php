@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UpdatePasswordRequest;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class PasswordController extends Controller
@@ -17,16 +17,20 @@ class PasswordController extends Controller
     public function update(UpdatePasswordRequest $request): RedirectResponse
     {
         $user = $request->user();
+        $pakaiIngatSaya = $request->hasCookie(Auth::guard()->getRecallerName());
+
         $user->update([
             'password' => $request->string('password_baru')->toString(),
         ]);
 
-        // Akhiri sesi milik akun ini di perangkat lain (FR-13)
-        DB::table('sessions')
-            ->where('user_id', $user->id)
-            ->where('id', '!=', $request->session()->getId())
-            ->delete();
+        // FR-13: akhiri sesi di perangkat lain, termasuk yang masuk lewat cookie "Ingat saya".
+        $user->cabutSemuaSesi($request->session()->getId());
 
-        return back()->with('status', 'Password berhasil diperbarui. Sesi di perangkat lain telah diakhiri.');
+        // Perangkat saat ini tetap masuk (ID sesi diperbarui); cookie "Ingat saya" ikut memakai token baru.
+        Auth::login($user, $pakaiIngatSaya);
+
+        return redirect()
+            ->route('profil.password.edit')
+            ->with('status', 'Password berhasil diperbarui. Sesi di perangkat lain telah diakhiri.');
     }
 }

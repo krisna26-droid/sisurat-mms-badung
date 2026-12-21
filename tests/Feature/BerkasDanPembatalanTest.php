@@ -64,7 +64,7 @@ class BerkasDanPembatalanTest extends TestCase
         $this->assertEquals(1, BerkasSurat::count());
 
         $berkas = BerkasSurat::firstOrFail();
-        Storage::disk('local')->assertExists($berkas->path_penyimpanan);
+        Storage::disk('local')->assertExists($berkas->path);
 
         // User terautentikasi bisa mengakses berkas
         $this->actingAs($this->admin)

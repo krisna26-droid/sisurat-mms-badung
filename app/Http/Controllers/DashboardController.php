@@ -6,106 +6,122 @@ use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    private const BATAS_DAFTAR_TUNGGU = 10;
+
+    private const BATAS_AKTIVITAS = 5;
+
     public function index(Request $request): View
     {
         $user = $request->user();
-        $sekarang = Carbon::now('Asia/Makassar');
+        $sekarang = Carbon::now((string) config('penomoran.zona_waktu', 'Asia/Makassar'));
         $tahunIni = $sekarang->year;
-        $batasTenggat = $sekarang->copy()->subDays(7);
+        $batasTenggat = now()->subDays(SuratKeluar::TENGGAT_UNGGAH_HARI);
         $bisaPantauSemua = $user->can('dashboard.pantau-semua');
 
-        $suratTerakhir = SuratKeluar::with('jenisSurat')
-            ->latest('id')
-            ->first();
+        $suratTerakhir = SuratKeluar::with('jenisSurat')->latest('id')->first();
 
-        $tungguUnggahanSaya = SuratKeluar::with('jenisSurat')
-            ->where('created_by', $user->id)
-            ->where('status', 'menunggu_unggahan')
+        // Admin memantau seluruh surat tertunda; Petugas hanya miliknya sendiri (PRD 5.6).
+        $queryTunggu = SuratKeluar::menungguUnggahan()
+            ->when(! $bisaPantauSemua, fn ($q) => $q->where('diajukan_oleh', $user->id));
+
+        $daftarTunggu = (clone $queryTunggu)
+            ->with(['jenisSurat', 'pengaju'])
             ->orderBy('created_at')
-            ->limit(10)
+            ->orderBy('id')
+            ->limit(self::BATAS_DAFTAR_TUNGGU)
             ->get();
 
-        $totalTungguSaya = SuratKeluar::where('created_by', $user->id)
-            ->where('status', 'menunggu_unggahan')
-            ->count();
+        $totalTunggu = (clone $queryTunggu)->count();
+        $totalLewatTenggat = (clone $queryTunggu)->where('created_at', '<', $batasTenggat)->count();
 
         $statistik = null;
-        $semuaMenungguUnggahan = collect();
         $aktivitasTerbaru = collect();
 
         if ($bisaPantauSemua) {
-            $batalKeluar = SuratKeluar::where('tahun', $tahunIni)
-                ->where('status', 'dibatalkan')
-                ->count();
-            $batalMasuk = SuratMasuk::whereYear('tanggal_diterima', $tahunIni)
-                ->where('status', 'dibatalkan')
-                ->count();
+            $awalTahun = $sekarang->copy()->startOfYear()->toDateString();
+            $akhirTahun = $sekarang->copy()->endOfYear()->toDateString();
+            $awalTahunDepan = $sekarang->copy()->addYear()->startOfYear()->toDateString();
+            $masukTahunIni = fn () => SuratMasuk::where('tanggal_diterima', '>=', $awalTahun)
+                ->where('tanggal_diterima', '<', $awalTahunDepan);
 
             $statistik = [
                 'surat_keluar' => SuratKeluar::where('tahun', $tahunIni)->count(),
-                'surat_masuk' => SuratMasuk::whereYear('tanggal_diterima', $tahunIni)->count(),
-                'menunggu_unggahan' => SuratKeluar::where('status', 'menunggu_unggahan')->count(),
-                'dibatalkan' => $batalKeluar + $batalMasuk,
+                'surat_masuk' => $masukTahunIni()->count(),
+                'batal_keluar' => SuratKeluar::where('tahun', $tahunIni)
+                    ->where('status', SuratKeluar::STATUS_DIBATALKAN)
+                    ->count(),
+                'batal_masuk' => $masukTahunIni()
+                    ->where('status', SuratMasuk::STATUS_DIBATALKAN)
+                    ->count(),
+                'rentang' => ['tanggal_awal' => $awalTahun, 'tanggal_akhir' => $akhirTahun],
             ];
 
-            $semuaMenungguUnggahan = SuratKeluar::with(['jenisSurat', 'pembuat'])
-                ->where('status', 'menunggu_unggahan')
-                ->orderBy('created_at')
-                ->limit(15)
-                ->get();
-
-            $keluarTerbaru = SuratKeluar::with('pembuat')
-                ->latest('created_at')
-                ->limit(5)
-                ->get()
-                ->map(fn(SuratKeluar $s) => [
-                    'tipe' => 'Surat Keluar',
-                    'nomor' => $s->nomor_surat,
-                    'perihal' => $s->perihal,
-                    'pihak' => $s->tujuan,
-                    'status' => $s->status,
-                    'pembuat' => $s->pembuat?->nama_lengkap ?? '-',
-                    'created_at' => $s->created_at,
-                    'url' => route('surat-keluar.show', $s),
-                ]);
-
-            $masukTerbaru = SuratMasuk::with('pembuat')
-                ->latest('created_at')
-                ->limit(5)
-                ->get()
-                ->map(fn(SuratMasuk $s) => [
-                    'tipe' => 'Surat Masuk',
-                    'nomor' => $s->nomor_surat_asal,
-                    'perihal' => $s->perihal,
-                    'pihak' => $s->pengirim,
-                    'status' => $s->status,
-                    'pembuat' => $s->pembuat?->nama_lengkap ?? '-',
-                    'created_at' => $s->created_at,
-                    'url' => route('surat-masuk.show', $s),
-                ]);
-
-            $aktivitasTerbaru = $keluarTerbaru
-                ->concat($masukTerbaru)
-                ->sortByDesc('created_at')
-                ->take(5)
-                ->values();
+            $aktivitasTerbaru = $this->aktivitasTerbaru();
         }
 
         return view('dashboard.index', [
+            'user' => $user,
             'sekarang' => $sekarang,
             'tahunIni' => $tahunIni,
-            'batasTenggat' => $batasTenggat,
             'bisaPantauSemua' => $bisaPantauSemua,
             'suratTerakhir' => $suratTerakhir,
-            'tungguUnggahanSaya' => $tungguUnggahanSaya,
-            'totalTungguSaya' => $totalTungguSaya,
+            'daftarTunggu' => $daftarTunggu,
+            'totalTunggu' => $totalTunggu,
+            'totalLewatTenggat' => $totalLewatTenggat,
             'statistik' => $statistik,
-            'semuaMenungguUnggahan' => $semuaMenungguUnggahan,
             'aktivitasTerbaru' => $aktivitasTerbaru,
         ]);
+    }
+
+    /**
+     * Gabungan 5 surat keluar/masuk terbaru, diurutkan berdasarkan waktu pencatatan.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function aktivitasTerbaru(): Collection
+    {
+        $keluar = SuratKeluar::with('pengaju')
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(self::BATAS_AKTIVITAS)
+            ->get()
+            ->map(fn (SuratKeluar $s) => [
+                'tipe' => 'Surat Keluar',
+                'nomor' => $s->nomor_surat,
+                'perihal' => $s->perihal,
+                'pihak' => 'Kepada ' . $s->tujuan,
+                'status' => $s->status,
+                'status_label' => $s->statusLabel(),
+                'oleh' => $s->pengaju?->nama ?? '-',
+                'waktu' => $s->created_at,
+                'url' => route('surat-keluar.show', $s),
+            ]);
+
+        $masuk = SuratMasuk::with('pencatat')
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(self::BATAS_AKTIVITAS)
+            ->get()
+            ->map(fn (SuratMasuk $s) => [
+                'tipe' => 'Surat Masuk',
+                'nomor' => $s->nomor_surat_asal,
+                'perihal' => $s->perihal,
+                'pihak' => 'Dari ' . $s->pengirim,
+                'status' => $s->status,
+                'status_label' => $s->statusLabel(),
+                'oleh' => $s->pencatat?->nama ?? '-',
+                'waktu' => $s->created_at,
+                'url' => route('surat-masuk.show', $s),
+            ]);
+
+        return $keluar->concat($masuk)
+            ->sortByDesc(fn (array $a) => $a['waktu']?->getTimestamp() ?? 0)
+            ->take(self::BATAS_AKTIVITAS)
+            ->values();
     }
 }
