@@ -59,6 +59,15 @@
                 <x-field-error name="tujuan" />
             </div>
 
+            <div class="max-w-xs">
+                <label for="tanggal_surat" class="field-label">Tanggal surat <span class="required-mark">*</span></label>
+                <input id="tanggal_surat" name="tanggal_surat" type="date" value="{{ old('tanggal_surat', $hariIni) }}" required
+                       min="{{ $tanggalMin }}" max="{{ $tanggalMaks }}" class="field-input"
+                       aria-describedby="tanggal_surat-hint" @error('tanggal_surat') aria-invalid="true" @enderror>
+                <p id="tanggal_surat-hint" class="field-hint">Tanggal yang tertulis di surat. Boleh berbeda dari hari ini, asal masih di bulan {{ $bulanIni }}.</p>
+                <x-field-error name="tanggal_surat" />
+            </div>
+
             <div>
                 <label for="keterangan" class="field-label">Keterangan <span class="optional-mark">(opsional)</span></label>
                 <textarea id="keterangan" name="keterangan" rows="3" maxlength="1000" class="field-input"
@@ -82,7 +91,7 @@
                 <p class="mt-2 text-xs text-slate-500"><span class="nomor-surat">##</span> diisi otomatis dengan nomor urut berikutnya saat pengajuan disimpan. Kode jenis hanya tertulis untuk Surat Keputusan, sama seperti di buku agenda.</p>
             </div>
             <div class="card space-y-3 p-5 text-sm text-slate-600">
-                <p class="flex gap-2.5"><x-icon name="clock" class="mt-0.5 size-4 text-slate-400" /><span>Tanggal surat otomatis <strong class="font-medium text-slate-900">{{ $tanggalHariIni }}</strong> (WITA) dan tidak dapat dimundurkan.</span></p>
+                <p class="flex gap-2.5"><x-icon name="clock" class="mt-0.5 size-4 text-slate-400" /><span>Nomor diambil <strong class="font-medium text-slate-900">{{ $tanggalHariIni }}</strong> (WITA) dan tercatat otomatis. Bulan romawi pada nomor mengikuti tanggal ini.</span></p>
                 <p class="flex gap-2.5"><x-icon name="alert-triangle" class="mt-0.5 size-4 text-amber-600" /><span>Nomor dan data surat yang sudah terbit <strong class="font-medium text-slate-900">tidak dapat diubah atau dihapus</strong>. Pembatalan hanya oleh Administrator.</span></p>
             </div>
         </aside>
@@ -95,7 +104,7 @@
             <div class="summary-row"><dt>Jenis surat</dt><dd data-summary-for="jenis_surat_id"></dd></div>
             <div class="summary-row"><dt>Perihal</dt><dd data-summary-for="perihal"></dd></div>
             <div class="summary-row"><dt>Tujuan</dt><dd data-summary-for="tujuan"></dd></div>
-            <div class="summary-row"><dt>Tanggal surat</dt><dd>{{ $tanggalHariIni }}</dd></div>
+            <div class="summary-row"><dt>Tanggal surat</dt><dd data-summary-for="tanggal_surat"></dd></div>
         </dl>
         <x-slot:actions>
             <button type="button" class="btn btn-secondary" data-modal-close>Periksa lagi</button>

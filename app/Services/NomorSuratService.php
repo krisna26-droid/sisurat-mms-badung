@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\OperasiSuratDitolak;
 use App\Models\JenisSurat;
 use App\Models\PenomoranCounter;
 use App\Models\SuratKeluar;
@@ -19,7 +20,12 @@ class NomorSuratService
      * permintaan bersamaan selalu antre dan tidak pernah menghasilkan nomor kembar.
      * Token pengajuan (UUID) membuat pengiriman ulang mengembalikan surat yang sama.
      *
-     * @param  array{token_pengajuan: string, kategori: string, jenis_surat_id: int|string, perihal: string, tujuan: string, keterangan?: string|null}  $data
+     * Tanggal surat boleh diisi pengguna (default hari ini) selama masih di bulan & tahun yang sama
+     * dengan pengambilan nomor, sesuai praktik buku agenda. Bulan romawi selalu mengikuti tanggal pengambilan.
+     *
+     * @param  array{token_pengajuan: string, kategori: string, jenis_surat_id: int|string, perihal: string, tujuan: string, keterangan?: string|null, tanggal_surat?: string|null}  $data
+     *
+     * @throws OperasiSuratDitolak bila tanggal surat di luar bulan pengambilan nomor
      */
     public function terbitkanNomor(array $data, User $pengaju): SuratKeluar
     {
@@ -31,12 +37,13 @@ class NomorSuratService
 
         $sekarang = $this->sekarang();
         $lingkup = (string) config('penomoran.lingkup_default', 'KELUAR');
+        $tanggalSurat = $this->tentukanTanggalSurat($data['tanggal_surat'] ?? null, $sekarang);
 
         // Baris counter tahun berjalan disiapkan DI LUAR transaksi penerbitan. Membuatnya di dalam
         // transaksi setelah SELECT ... FOR UPDATE yang kosong memicu gap lock dan deadlock di InnoDB.
         $this->pastikanCounterTersedia($lingkup, $sekarang->year);
 
-        return DB::transaction(function () use ($data, $pengaju, $sekarang, $lingkup): SuratKeluar {
+        return DB::transaction(function () use ($data, $pengaju, $sekarang, $lingkup, $tanggalSurat): SuratKeluar {
             $counter = PenomoranCounter::where('lingkup', $lingkup)
                 ->where('tahun', $sekarang->year)
                 ->lockForUpdate()
@@ -64,7 +71,7 @@ class NomorSuratService
                 'jenis_surat_id' => $jenisSurat->id,
                 'perihal' => $data['perihal'],
                 'tujuan' => $data['tujuan'],
-                'tanggal_surat' => $sekarang->toDateString(), // K-14: selalu hari ini (WITA), tanpa backdate
+                'tanggal_surat' => $tanggalSurat,
                 'keterangan' => $data['keterangan'] ?? null,
                 'status' => SuratKeluar::STATUS_MENUNGGU,
                 'diajukan_oleh' => $pengaju->id,
@@ -97,6 +104,23 @@ class NomorSuratService
         $kodeDalamNomor = array_map('strtoupper', (array) config('penomoran.kode_dalam_nomor', []));
 
         return in_array($kode, $kodeDalamNomor, true) ? $kode . '/' : '';
+    }
+
+    private function tentukanTanggalSurat(?string $tanggal, CarbonInterface $sekarang): string
+    {
+        if ($tanggal === null || trim($tanggal) === '') {
+            return $sekarang->toDateString();
+        }
+
+        $tanggalSurat = Carbon::createFromFormat('Y-m-d', $tanggal, $sekarang->getTimezone())->startOfDay();
+
+        // Dicek ulang di sini untuk pengajuan yang dikirim tepat saat pergantian bulan.
+        if ($tanggalSurat->year !== $sekarang->year || $tanggalSurat->month !== $sekarang->month) {
+            throw new OperasiSuratDitolak('Tanggal surat harus di bulan yang sama dengan pengambilan nomor ('
+                . $sekarang->translatedFormat('F Y') . ').');
+        }
+
+        return $tanggalSurat->toDateString();
     }
 
     private function sekarang(): CarbonInterface

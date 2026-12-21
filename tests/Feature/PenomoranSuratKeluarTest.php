@@ -73,7 +73,7 @@ class PenomoranSuratKeluarTest extends TestCase
         $this->assertEquals(1, SuratKeluar::count());
     }
 
-    public function test_counter_reset_ke_001_pada_awal_tahun_baru(): void
+    public function test_counter_reset_ke_01_pada_awal_tahun_baru(): void
     {
         Carbon::setTestNow(Carbon::create(2026, 12, 31, 10, 0, 0, 'Asia/Makassar'));
         $this->actingAs($this->petugas)->post('/surat-keluar', [

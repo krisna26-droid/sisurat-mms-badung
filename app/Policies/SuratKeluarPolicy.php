@@ -7,17 +7,14 @@ use App\Models\User;
 
 class SuratKeluarPolicy
 {
+    /**
+     * Proposal 1.5.1 g: seluruh pengguna dapat mengunggah dokumen surat keluar.
+     * Berkas hanya bisa diunggah sekali, selama surat masih menunggu unggahan; pengunggahnya tercatat.
+     */
     public function unggah(User $user, SuratKeluar $suratKeluar): bool
     {
-        if (! $user->can('surat-keluar.unggah')) {
-            return false;
-        }
-
-        if ($suratKeluar->status !== SuratKeluar::STATUS_MENUNGGU) {
-            return false;
-        }
-
-        return $user->isAdmin() || (int) $suratKeluar->diajukan_oleh === (int) $user->id;
+        return $user->can('surat-keluar.unggah')
+            && $suratKeluar->status === SuratKeluar::STATUS_MENUNGGU;
     }
 
     public function batalkan(User $user, SuratKeluar $suratKeluar): bool
