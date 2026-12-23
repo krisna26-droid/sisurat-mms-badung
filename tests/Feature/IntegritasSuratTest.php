@@ -89,7 +89,7 @@ class IntegritasSuratTest extends TestCase
         $this->actingAs($this->petugas)->get('/dashboard')
             ->assertOk()
             ->assertSee('lebih dari 7 hari sejak nomor terbit', false)
-            ->assertSee('&gt; 7 hari', false);
+            ->assertSee('Lewat 7 hari', false);
     }
 
     public function test_format_nomor_mengikuti_buku_agenda_mms(): void

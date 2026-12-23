@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\SuratKeluar;
 use App\Models\SuratMasuk;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -40,7 +41,6 @@ class DashboardController extends Controller
         $totalLewatTenggat = (clone $queryTunggu)->where('created_at', '<', $batasTenggat)->count();
 
         $statistik = null;
-        $aktivitasTerbaru = collect();
 
         if ($bisaPantauSemua) {
             $awalTahun = $sekarang->copy()->startOfYear()->toDateString();
@@ -58,10 +58,9 @@ class DashboardController extends Controller
                 'batal_masuk' => $masukTahunIni()
                     ->where('status', SuratMasuk::STATUS_DIBATALKAN)
                     ->count(),
+                'pengguna_aktif' => User::where('is_active', true)->count(),
                 'rentang' => ['tanggal_awal' => $awalTahun, 'tanggal_akhir' => $akhirTahun],
             ];
-
-            $aktivitasTerbaru = $this->aktivitasTerbaru();
         }
 
         return view('dashboard.index', [
@@ -74,18 +73,21 @@ class DashboardController extends Controller
             'totalTunggu' => $totalTunggu,
             'totalLewatTenggat' => $totalLewatTenggat,
             'statistik' => $statistik,
-            'aktivitasTerbaru' => $aktivitasTerbaru,
+            // Admin melihat aktivitas semua pengguna; Petugas hanya surat yang ia ajukan atau catat.
+            'aktivitasTerbaru' => $this->aktivitasTerbaru($bisaPantauSemua ? null : $user->id),
         ]);
     }
 
     /**
      * Gabungan 5 surat keluar/masuk terbaru, diurutkan berdasarkan waktu pencatatan.
      *
+     * @param  int|null  $userId  batasi pada surat milik pengguna ini
      * @return Collection<int, array<string, mixed>>
      */
-    private function aktivitasTerbaru(): Collection
+    private function aktivitasTerbaru(?int $userId): Collection
     {
         $keluar = SuratKeluar::with('pengaju')
+            ->when($userId !== null, fn ($q) => $q->where('diajukan_oleh', $userId))
             ->latest('created_at')
             ->latest('id')
             ->limit(self::BATAS_AKTIVITAS)
@@ -103,6 +105,7 @@ class DashboardController extends Controller
             ]);
 
         $masuk = SuratMasuk::with('pencatat')
+            ->when($userId !== null, fn ($q) => $q->where('dicatat_oleh', $userId))
             ->latest('created_at')
             ->latest('id')
             ->limit(self::BATAS_AKTIVITAS)

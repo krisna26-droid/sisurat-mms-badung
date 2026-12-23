@@ -17,7 +17,7 @@ class LogoutController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()
-            ->route('login')
+            ->route('beranda')
             ->with('status', 'Anda berhasil keluar dari sistem.');
     }
 }

@@ -313,8 +313,7 @@ function initPemilihBerkas(root) {
             const item = templat.content.firstElementChild.cloneNode(true);
             $('[data-file-name]', item).textContent = file.name;
             $('[data-file-meta]', item).textContent = `${file.type === 'application/pdf' ? 'PDF' : 'Gambar'} · ${formatUkuran(file.size)}`;
-            $('[data-file-icon]', item).textContent = file.type === 'application/pdf' ? 'PDF' : 'IMG';
-            $('[data-file-icon]', item).classList.add('text-[9px]', 'font-semibold');
+            $(file.type === 'application/pdf' ? '[data-ikon-pdf]' : '[data-ikon-gambar]', item).removeAttribute('hidden');
             $('[data-file-remove]', item).addEventListener('click', () => {
                 const baru = new DataTransfer();
                 Array.from(kumpulan.files).forEach((f, i) => { if (i !== indeks) baru.items.add(f); });
@@ -370,11 +369,11 @@ function initPemilihBerkas(root) {
     const zona = $('[data-drop-zone]', root);
     ['dragenter', 'dragover'].forEach((nama) => zona.addEventListener(nama, (e) => {
         e.preventDefault();
-        zona.classList.add('border-brand-600', 'bg-brand-50/60');
+        zona.dataset.aktif = '';
     }));
     ['dragleave', 'drop'].forEach((nama) => zona.addEventListener(nama, (e) => {
         e.preventDefault();
-        zona.classList.remove('border-brand-600', 'bg-brand-50/60');
+        delete zona.dataset.aktif;
     }));
     zona.addEventListener('drop', (e) => tambah(e.dataTransfer?.files ?? []));
 
@@ -417,10 +416,9 @@ function initTampilkanPassword() {
         const tersembunyi = input.type === 'password';
         input.type = tersembunyi ? 'text' : 'password';
         tombol.setAttribute('aria-pressed', String(tersembunyi));
-        const label = $('[data-toggle-label]', tombol);
-        if (label) {
-            label.textContent = tersembunyi ? 'Sembunyikan' : 'Tampilkan';
-        }
+        tombol.setAttribute('aria-label', tersembunyi ? 'Sembunyikan password' : 'Tampilkan password');
+        $('[data-ikon-tampil]', tombol)?.toggleAttribute('hidden', tersembunyi);
+        $('[data-ikon-sembunyi]', tombol)?.toggleAttribute('hidden', !tersembunyi);
     });
 }
 
@@ -433,15 +431,75 @@ function initFlash() {
     });
 }
 
-function initFilterResponsif() {
-    // Panel filter arsip terbuka di layar lebar, terlipat di ponsel agar hasil langsung terlihat.
-    const lebar = window.matchMedia('(min-width: 768px)');
-    $$('details[data-open-desktop]').forEach((el) => {
-        if (lebar.matches || el.dataset.openDesktop === 'paksa') {
-            el.open = true;
+/* ---------- Panel lipat (filter arsip di ponsel) ---------- */
+function initPanelLipat() {
+    $$('[data-panel-toggle]').forEach((tombol) => {
+        const panel = document.getElementById(tombol.dataset.panelToggle);
+        tombol.addEventListener('click', () => {
+            const terbuka = panel.toggleAttribute('data-terbuka');
+            tombol.setAttribute('aria-expanded', String(terbuka));
+        });
+    });
+}
+
+/* ---------- Sidebar ringkas (pilihan diingat per browser) ---------- */
+function initSidebar() {
+    const tombol = $('[data-sidebar-toggle]');
+    if (!tombol) {
+        return;
+    }
+    const akar = document.documentElement;
+    const segarkan = () => {
+        const ringkas = akar.dataset.sidebar === 'ringkas';
+        const teks = ringkas ? 'Perluas menu' : 'Ringkas menu';
+        tombol.setAttribute('aria-pressed', String(ringkas));
+        tombol.title = teks;
+        $('span', tombol).textContent = teks;
+    };
+    tombol.addEventListener('click', () => {
+        if (akar.dataset.sidebar === 'ringkas') {
+            delete akar.dataset.sidebar;
+        } else {
+            akar.dataset.sidebar = 'ringkas';
+        }
+        try {
+            localStorage.setItem('sidebar', akar.dataset.sidebar ?? 'lebar');
+        } catch {
+            // Penyimpanan browser diblokir: pilihan berlaku untuk halaman ini saja.
+        }
+        segarkan();
+    });
+    segarkan();
+}
+
+/* ---------- Menu akun (<details>): tutup lewat klik di luar atau Esc ---------- */
+function initMenuAkun() {
+    const menu = $('details[data-menu]');
+    if (!menu) {
+        return;
+    }
+    document.addEventListener('click', (event) => {
+        if (!menu.contains(event.target)) {
+            menu.open = false;
+        }
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && menu.open) {
+            menu.open = false;
+            $('summary', menu).focus();
         }
     });
 }
+
+/*
+| Halaman yang dipulihkan dari cache tombol "Kembali" masih menyimpan tombol kirim yang terkunci.
+| Muat ulang agar formulir dapat dipakai lagi dengan token yang baru.
+*/
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted && $('form[data-terkirim]')) {
+        window.location.reload();
+    }
+});
 
 document.addEventListener('DOMContentLoaded', () => {
     initModal();
@@ -452,6 +510,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initPratinjauFormat();
     initTampilkanPassword();
     initFlash();
-    initFilterResponsif();
+    initPanelLipat();
+    initSidebar();
+    initMenuAkun();
     $$('[data-file-picker]').forEach(initPemilihBerkas);
 });

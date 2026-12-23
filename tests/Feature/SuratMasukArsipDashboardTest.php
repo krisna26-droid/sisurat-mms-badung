@@ -91,4 +91,23 @@ class SuratMasukArsipDashboardTest extends TestCase
             ->assertSee('Surat Anda yang Menunggu Unggahan')
             ->assertDontSee('Aktivitas Surat Terbaru');
     }
+
+    public function test_surat_terakhir_di_dashboard_petugas_hanya_miliknya(): void
+    {
+        foreach ([[$this->admin, 'Perihal Buatan Admin'], [$this->petugas, 'Perihal Buatan Petugas'], [$this->admin, 'Penutup Buatan Admin']] as [$user, $perihal]) {
+            $this->actingAs($user)->post('/surat-keluar', [
+                'token_pengajuan' => (string) Str::uuid(),
+                'kategori' => 'internal',
+                'jenis_surat_id' => $this->jenis->id,
+                'tujuan' => 'Pekaseh Subak',
+                'perihal' => $perihal,
+            ]);
+        }
+
+        $this->actingAs($this->petugas)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Surat Terakhir Anda')
+            ->assertSee('Perihal Buatan Petugas')
+            ->assertDontSee('Perihal Buatan Admin');
+    }
 }

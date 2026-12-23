@@ -2,21 +2,23 @@
 
 @section('title', 'Catat Surat Masuk')
 
+@section('kelompok', 'Surat')
+
 @section('content')
     <x-page-header title="Catat Surat Masuk"
                    description="Data dan berkas disimpan bersamaan dan langsung berstatus Terarsip." />
 
     <form id="form-surat-masuk" method="POST" action="{{ route('surat-masuk.store') }}" enctype="multipart/form-data"
-          class="card max-w-4xl divide-y divide-slate-100" data-require-files data-duplicate-url="{{ route('surat-masuk.cek-duplikat', [], false) }}">
+          class="panel max-w-4xl divide-y divide-line" data-require-files data-duplicate-url="{{ route('surat-masuk.cek-duplikat', [], false) }}">
         @csrf
 
-        <fieldset class="card-body grid gap-5 sm:grid-cols-2">
+        <fieldset class="panel-body grid gap-5 sm:grid-cols-2">
             <legend class="sr-only">Identitas surat</legend>
 
             <div>
                 <label for="nomor_surat_asal" class="field-label">Nomor surat asal <span class="required-mark">*</span></label>
                 <input id="nomor_surat_asal" name="nomor_surat_asal" type="text" value="{{ old('nomor_surat_asal') }}" required maxlength="100"
-                       placeholder="Contoh: 005/123/Disbud/2026" class="field-input nomor-surat"
+                       placeholder="Contoh: 005/123/Disbud/2026" class="field-input"
                        @error('nomor_surat_asal') aria-invalid="true" aria-describedby="nomor_surat_asal-error" @enderror>
                 <x-field-error name="nomor_surat_asal" />
             </div>
@@ -43,19 +45,7 @@
                 <x-field-error name="tanggal_diterima" />
             </div>
 
-            <fieldset>
-                <legend class="field-label">Kategori <span class="required-mark">*</span></legend>
-                <div class="segmented">
-                    @foreach (['internal' => 'Internal', 'eksternal' => 'Eksternal'] as $nilai => $label)
-                        <label>
-                            <input type="radio" name="kategori" value="{{ $nilai }}" data-label="{{ $label }}" class="peer sr-only" required
-                                   @checked(old('kategori', 'eksternal') === $nilai)>
-                            <span class="segmented-option">{{ $label }}</span>
-                        </label>
-                    @endforeach
-                </div>
-                <x-field-error name="kategori" />
-            </fieldset>
+            <x-pilihan-kategori :terpilih="old('kategori', 'eksternal')" label="Kategori" />
 
             <div>
                 <label for="jenis_surat_id" class="field-label">Jenis surat <span class="optional-mark">(opsional)</span></label>
@@ -86,25 +76,13 @@
             </div>
         </fieldset>
 
-        <div class="card-body space-y-3">
+        <div class="panel-body space-y-3">
             <div>
                 <p class="field-label mb-0">Dokumen surat <span class="required-mark">*</span></p>
-                <p class="text-xs text-slate-500">Wajib minimal 1 berkas hasil pindai atau foto surat.</p>
+                <p class="meta">Wajib minimal 1 berkas hasil pindai atau foto surat.</p>
             </div>
 
-            @if ($errors->has('berkas') || $errors->has('berkas.*'))
-                <div class="alert alert-danger" role="alert">
-                    <x-icon name="alert-circle" />
-                    <ul class="space-y-0.5">
-                        @foreach ($errors->get('berkas') as $pesan)
-                            <li>{{ $pesan }}</li>
-                        @endforeach
-                        @foreach (collect($errors->get('berkas.*'))->flatten()->unique() as $pesan)
-                            <li>{{ $pesan }}</li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
+            <x-daftar-galat :pesan="collect($errors->get('berkas'))->merge(collect($errors->get('berkas.*'))->flatten())->unique()->all()" />
 
             @if ($errors->any() && ! $errors->has('berkas') && ! $errors->has('berkas.*'))
                 <p class="alert alert-info"><x-icon name="info" /><span>Perbaiki isian yang ditandai, lalu pilih ulang berkasnya. Browser tidak menyimpan berkas setelah formulir dikirim.</span></p>
@@ -113,7 +91,7 @@
             <x-file-picker id="pemilih-berkas-masuk" :max="$maksBerkas" :max-kb="$maksUkuranKb" />
         </div>
 
-        <div class="flex flex-col-reverse gap-2 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+        <div class="flex flex-col-reverse gap-2 px-4 py-4 sm:flex-row sm:justify-end sm:px-5">
             <a href="{{ route('dashboard') }}" class="btn btn-secondary">Batal</a>
             <button type="button" class="btn btn-primary" data-confirm-form="form-surat-masuk" data-confirm-modal="modal-konfirmasi-masuk">
                 Lanjutkan
@@ -137,7 +115,7 @@
             <div class="summary-row"><dt>Perihal</dt><dd data-summary-for="perihal"></dd></div>
             <div class="summary-row"><dt>Berkas</dt><dd data-summary-files></dd></div>
         </dl>
-        <p class="text-xs text-slate-500">Data dan berkas surat masuk yang sudah disimpan tidak dapat diubah atau dihapus.</p>
+        <p class="meta">Data dan berkas surat masuk yang sudah disimpan tidak dapat diubah atau dihapus.</p>
         <x-slot:actions>
             <button type="button" class="btn btn-secondary" data-modal-close>Periksa lagi</button>
             <button type="button" class="btn btn-primary" data-submit-form="form-surat-masuk" data-loading-text="Menyimpan…">Ya, simpan arsip</button>
