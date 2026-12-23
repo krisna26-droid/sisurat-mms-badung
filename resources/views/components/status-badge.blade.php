@@ -2,10 +2,10 @@
 
 @php
     $varian = match ($status) {
-        'terarsip', 'aktif' => 'badge-success',
-        'menunggu_unggahan' => 'badge-warning',
-        'dibatalkan' => 'badge-danger',
-        default => 'badge-neutral',
+        'terarsip', 'aktif' => 'status-success',
+        'menunggu_unggahan' => 'status-warning',
+        'dibatalkan' => 'status-danger',
+        default => 'status-neutral',
     };
     $teks = $label ?? match ($status) {
         'terarsip' => 'Terarsip',
@@ -17,6 +17,4 @@
     };
 @endphp
 
-<span {{ $attributes->merge(['class' => "badge {$varian}"]) }}>
-    <span class="badge-dot" aria-hidden="true"></span>{{ $teks }}
-</span>
+<span {{ $attributes->merge(['class' => "status {$varian}"]) }}>{{ $teks }}</span>

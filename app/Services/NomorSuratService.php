@@ -96,6 +96,34 @@ class NomorSuratService
     }
 
     /**
+     * Contoh nomor surat umum yang diurai per bagian untuk halaman pembuka, tanpa memesan nomor.
+     * Mengikuti penomoran.pola_format sehingga penjelasannya tidak bisa berbeda dari nomor yang terbit.
+     *
+     * @return array<int, array{nilai: string, label: string}>
+     */
+    public function contohBagianNomor(): array
+    {
+        $label = [
+            '{NO}' => 'Nomor urut',
+            '{KODE_JENIS}' => 'Jenis surat',
+            '{KATEGORI}' => 'Kategori',
+            '{BULAN_ROMAWI}' => 'Bulan',
+            '{BULAN}' => 'Bulan',
+            '{TAHUN}' => 'Tahun',
+        ];
+
+        // {SEGMEN_JENIS} kosong pada surat umum, jadi dibuang sebelum pola diurai.
+        $pola = str_replace('{SEGMEN_JENIS}', '', (string) config('penomoran.pola_format'));
+        $nomor = $this->susunNomor($this->formatUrut(1), 'UND', 'internal', $this->sekarang(), '');
+
+        return array_map(
+            fn (string $bagian, string $nilai): array => ['nilai' => $nilai, 'label' => $label[$bagian] ?? 'Kode majelis'],
+            explode('/', $pola),
+            explode('/', $nomor)
+        );
+    }
+
+    /**
      * Segmen kode jenis di dalam nomor, mis. "SK/" untuk Surat Keputusan; kosong untuk jenis lain.
      */
     public function segmenJenis(string $kodeJenis): string

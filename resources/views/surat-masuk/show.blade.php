@@ -1,14 +1,13 @@
 @extends('layouts.app')
 
 @section('title', 'Surat Masuk ' . $surat->nomor_surat_asal)
+@section('kelompok', 'Arsip Surat')
 
 @section('content')
     <x-page-header title="Detail Surat Masuk" :back="route('arsip.index', ['tipe' => 'masuk'])" back-label="Arsip surat masuk">
         <x-slot:actions>
             @can('batalkan', $surat)
-                <button type="button" class="btn btn-danger-soft" data-modal-open="modal-batalkan-masuk">
-                    <x-icon name="ban" />Batalkan Surat
-                </button>
+                <button type="button" class="btn btn-danger-soft" data-modal-open="modal-batalkan-masuk"><x-icon name="ban" />Batalkan Surat</button>
             @endcan
             @can('surat-masuk.catat')
                 <a href="{{ route('surat-masuk.create') }}" class="btn btn-secondary"><x-icon name="plus" />Catat Surat Masuk Lagi</a>
@@ -16,39 +15,40 @@
         </x-slot:actions>
     </x-page-header>
 
-    <div class="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-        <div class="space-y-6 lg:col-span-2">
-            <section class="card card-body" aria-labelledby="label-nomor-asal">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="label-nomor-asal" class="text-xs font-medium text-slate-500">Nomor surat asal</h2>
-                    <x-status-badge :status="$surat->status" />
-                </div>
-                <p class="nomor-surat mt-3 text-2xl font-semibold break-all {{ $surat->isDibatalkan() ? 'text-slate-400 line-through' : 'text-brand-800' }}">
-                    {{ $surat->nomor_surat_asal }}
-                </p>
-                <p class="mt-1 text-sm text-slate-600">Dari <span class="font-medium text-slate-900">{{ $surat->pengirim }}</span></p>
-                <p class="mt-3 text-sm text-slate-700">{{ $surat->perihal }}</p>
-
-                @if ($surat->isDibatalkan())
-                    <div class="alert alert-danger mt-4">
-                        <x-icon name="ban" />
-                        <div>
-                            <p class="font-semibold">Surat masuk ini telah dibatalkan</p>
-                            <p class="mt-1">{{ $surat->alasan_batal }}</p>
-                            <p class="mt-1 text-xs text-red-800/80">
-                                {{ $surat->pembatal?->nama ?? '-' }} · {{ $surat->dibatalkan_pada?->translatedFormat('d F Y, H:i') }} WITA
-                            </p>
-                        </div>
+    <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div class="min-w-0 space-y-6">
+            <section class="panel" aria-labelledby="label-nomor-asal">
+                <div class="panel-body">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h2 id="label-nomor-asal" class="text-sm font-medium text-muted">Nomor surat asal</h2>
+                        <x-status-badge :status="$surat->status" />
                     </div>
-                @endif
+                    <p class="nomor-surat mt-1 text-[1.625rem] leading-tight font-bold break-all sm:text-3xl {{ $surat->isDibatalkan() ? 'text-muted line-through' : 'text-ink' }}">{{ $surat->nomor_surat_asal }}</p>
+
+                    @if ($surat->isDibatalkan())
+                        <x-info-batal :surat="$surat" title="Surat masuk ini telah dibatalkan" class="mt-5" />
+                    @endif
+                </div>
+
+                <dl class="grid gap-x-8 gap-y-4 border-t border-line p-4 sm:grid-cols-2 sm:p-5">
+                    <x-data-item label="Perihal" class="sm:col-span-2">{{ $surat->perihal }}</x-data-item>
+                    <x-data-item label="Pengirim" class="sm:col-span-2">{{ $surat->pengirim }}</x-data-item>
+                    <x-data-item label="Tanggal surat">{{ $surat->tanggal_surat->translatedFormat('d F Y') }}</x-data-item>
+                    <x-data-item label="Tanggal diterima">{{ $surat->tanggal_diterima->translatedFormat('d F Y') }}</x-data-item>
+                    <x-data-item label="Jenis surat">{{ $surat->jenisSurat?->nama ?? '-' }}</x-data-item>
+                    <x-data-item label="Kategori">{{ ucfirst($surat->kategori) }}</x-data-item>
+                    @if ($surat->keterangan)
+                        <x-data-item label="Keterangan" class="sm:col-span-2">{{ $surat->keterangan }}</x-data-item>
+                    @endif
+                </dl>
             </section>
 
-            <section class="card" aria-labelledby="judul-berkas-masuk">
-                <div class="card-header">
-                    <h2 id="judul-berkas-masuk" class="card-title">Berkas Arsip</h2>
-                    <span class="text-xs text-slate-500">{{ $surat->berkas->count() }} berkas</span>
+            <section class="panel" aria-labelledby="judul-berkas-masuk">
+                <div class="panel-header">
+                    <h2 id="judul-berkas-masuk" class="section-title">Berkas arsip</h2>
+                    <span class="meta">{{ $surat->berkas->count() }} berkas</span>
                 </div>
-                <div class="p-5">
+                <div class="panel-body">
                     @if ($surat->berkas->isNotEmpty())
                         <x-berkas-list :berkas="$surat->berkas" />
                     @else
@@ -58,74 +58,20 @@
             </section>
         </div>
 
-        <aside class="space-y-6">
-            <section class="card" aria-labelledby="judul-info-masuk">
-                <div class="card-header"><h2 id="judul-info-masuk" class="card-title">Informasi Surat</h2></div>
-                <dl class="divide-y divide-slate-100 text-sm">
-                    <div class="grid grid-cols-2 gap-4 px-5 py-3">
-                        <div>
-                            <dt class="text-xs text-slate-500">Tanggal surat</dt>
-                            <dd class="mt-0.5 font-medium text-slate-900">{{ $surat->tanggal_surat->translatedFormat('d M Y') }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs text-slate-500">Diterima</dt>
-                            <dd class="mt-0.5 font-medium text-slate-900">{{ $surat->tanggal_diterima->translatedFormat('d M Y') }}</dd>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-4 px-5 py-3">
-                        <div>
-                            <dt class="text-xs text-slate-500">Kategori</dt>
-                            <dd class="mt-0.5 font-medium text-slate-900">{{ ucfirst($surat->kategori) }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-xs text-slate-500">Jenis surat</dt>
-                            <dd class="mt-0.5 font-medium text-slate-900">{{ $surat->jenisSurat?->nama ?? '-' }}</dd>
-                        </div>
-                    </div>
-                    @if ($surat->keterangan)
-                        <div class="px-5 py-3">
-                            <dt class="text-xs text-slate-500">Keterangan</dt>
-                            <dd class="mt-0.5 whitespace-pre-line text-slate-700">{{ $surat->keterangan }}</dd>
-                        </div>
-                    @endif
-                </dl>
-            </section>
-
-            <section class="card p-5" aria-labelledby="judul-riwayat-masuk">
-                <h2 id="judul-riwayat-masuk" class="card-title">Riwayat</h2>
-                <ol class="mt-4 space-y-4 border-l border-slate-200 pl-4 text-sm">
-                    <li class="relative">
-                        <span class="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-emerald-500 ring-4 ring-white"></span>
-                        <p class="font-medium text-slate-900">Dicatat dan diarsipkan</p>
-                        <p class="text-xs text-slate-500">{{ $surat->pencatat?->nama ?? '-' }} · {{ $surat->created_at->translatedFormat('d M Y, H:i') }} WITA</p>
-                    </li>
-                    @if ($surat->isDibatalkan())
-                        <li class="relative">
-                            <span class="absolute top-1.5 -left-[21px] size-2.5 rounded-full bg-red-500 ring-4 ring-white"></span>
-                            <p class="font-medium text-slate-900">Dibatalkan</p>
-                            <p class="text-xs text-slate-500">{{ $surat->pembatal?->nama ?? '-' }} · {{ $surat->dibatalkan_pada?->translatedFormat('d M Y, H:i') }} WITA</p>
-                        </li>
-                    @endif
-                </ol>
-            </section>
+        <aside aria-labelledby="judul-riwayat-masuk">
+            <h2 id="judul-riwayat-masuk" class="section-title mb-4 border-b border-line-strong pb-2.5">Riwayat</h2>
+            <ol>
+                <x-riwayat-item title="Dicatat dan diarsipkan" tone="success" :oleh="$surat->pencatat?->nama" :waktu="$surat->created_at" />
+                @if ($surat->isDibatalkan())
+                    <x-riwayat-item title="Dibatalkan" tone="danger" :oleh="$surat->pembatal?->nama" :waktu="$surat->dibatalkan_pada" />
+                @endif
+            </ol>
         </aside>
     </div>
 
     @can('batalkan', $surat)
-        <x-modal id="modal-batalkan-masuk" title="Batalkan surat masuk" :open="$errors->has('alasan_batal')">
-            <p class="text-sm text-slate-600">Data dan berkas surat tetap tersimpan dengan status Dibatalkan. Tindakan ini final.</p>
-            <form id="form-batalkan-masuk" method="POST" action="{{ route('surat-masuk.batal', $surat) }}" data-submit-once>
-                @csrf
-                <label for="alasan_batal" class="field-label">Alasan pembatalan <span class="required-mark">*</span></label>
-                <textarea id="alasan_batal" name="alasan_batal" rows="3" required minlength="10" maxlength="500" class="field-input"
-                          placeholder="Minimal 10 karakter, mis. surat tercatat dua kali"
-                          @error('alasan_batal') aria-invalid="true" @enderror>{{ old('alasan_batal') }}</textarea>
-                <x-field-error name="alasan_batal" />
-            </form>
-            <x-slot:actions>
-                <button type="button" class="btn btn-secondary" data-modal-close>Kembali</button>
-                <button type="submit" form="form-batalkan-masuk" class="btn btn-danger" data-loading-text="Memproses…">Batalkan surat</button>
-            </x-slot:actions>
-        </x-modal>
+        <x-modal-batal id="modal-batalkan-masuk" title="Batalkan surat masuk" :action="route('surat-masuk.batal', $surat)">
+            Data dan berkas surat tetap tersimpan dengan status Dibatalkan. Tindakan ini final.
+        </x-modal-batal>
     @endcan
 @endsection

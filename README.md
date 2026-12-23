@@ -100,6 +100,24 @@ Aplikasi web internal ini menggantikan pencatatan buku agenda manual agar pegawa
 
 ---
 
+## Alur Masuk
+
+- `/` halaman pembuka publik. Pengguna yang sudah masuk langsung diarahkan ke dashboard.
+- `/login` tetap dapat dibuka langsung. Halaman terproteksi tanpa sesi diarahkan ke sini, lalu kembali ke tujuan semula setelah masuk.
+- Logout mengakhiri sesi dan kembali ke halaman pembuka.
+
+---
+
+## Panduan Tampilan
+
+- Lambang resmi: `public/images/logo.png` (berkas asli, jangan diubah). Tampilan memakai turunan yang diperkecil: `logo-256.webp`, `logo-180.png`, dan `favicon.ico`. Bila lambang diganti, buat ulang ketiganya.
+- Token warna, bentuk, dan kelas komponen (`btn`, `field-input`, `panel`, `table-data`, `status`, `alert`) ada di `resources/css/app.css`. Jangan menulis kode warna langsung di view.
+- Huruf: Plus Jakarta Sans, disajikan dari `resources/fonts` (tanpa CDN).
+- Ikon: Lucide lewat `<x-icon name="..." />`. Menu utama hanya diatur di `resources/views/components/nav-menu.blade.php`.
+- Setelah mengubah view atau CSS, jalankan `npm run build` (atau `npm run dev` saat pengembangan).
+
+---
+
 ## Pengujian
 
 ```bash

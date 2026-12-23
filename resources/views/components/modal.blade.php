@@ -6,7 +6,7 @@
     <div class="modal-body">
         <div class="flex items-start justify-between gap-4">
             <h2 id="{{ $id }}-title" class="modal-title">{{ $title }}</h2>
-            <button type="button" class="btn btn-ghost btn-sm -mt-1 -mr-2 px-2" data-modal-close aria-label="Tutup">
+            <button type="button" class="btn btn-icon -mt-2 -mr-2 shrink-0" data-modal-close aria-label="Tutup">
                 <x-icon name="x" />
             </button>
         </div>

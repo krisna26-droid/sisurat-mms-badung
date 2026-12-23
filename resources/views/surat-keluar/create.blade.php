@@ -2,12 +2,14 @@
 
 @section('title', 'Ajukan Nomor Surat')
 
+@section('kelompok', 'Surat')
+
 @section('content')
     <x-page-header title="Ajukan Nomor Surat Keluar"
                    description="Nomor terbit langsung setelah pengajuan dikonfirmasi, tanpa alur persetujuan." />
 
-    <div class="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
-        <form id="form-ajukan-nomor" method="POST" action="{{ route('surat-keluar.store') }}" class="card card-body space-y-5 lg:col-span-2">
+    <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <form id="form-ajukan-nomor" method="POST" action="{{ route('surat-keluar.store') }}" class="panel panel-body space-y-5">
             @csrf
             <input type="hidden" name="token_pengajuan" value="{{ old('token_pengajuan', $tokenPengajuan) }}">
 
@@ -15,19 +17,7 @@
                 <div class="alert alert-danger" role="alert"><x-icon name="alert-circle" /><p>{{ $message }}</p></div>
             @enderror
 
-            <fieldset>
-                <legend class="field-label">Kategori surat <span class="required-mark">*</span></legend>
-                <div class="segmented max-w-sm">
-                    @foreach (['internal' => 'Internal', 'eksternal' => 'Eksternal'] as $nilai => $label)
-                        <label>
-                            <input type="radio" name="kategori" value="{{ $nilai }}" data-label="{{ $label }}" class="peer sr-only" required
-                                   @checked(old('kategori', 'internal') === $nilai)>
-                            <span class="segmented-option">{{ $label }}</span>
-                        </label>
-                    @endforeach
-                </div>
-                <x-field-error name="kategori" />
-            </fieldset>
+            <x-pilihan-kategori :terpilih="old('kategori', 'internal')" />
 
             <div>
                 <label for="jenis_surat_id" class="field-label">Jenis surat <span class="required-mark">*</span></label>
@@ -76,7 +66,7 @@
                 <x-field-error name="keterangan" />
             </div>
 
-            <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+            <div class="form-actions">
                 <a href="{{ route('dashboard') }}" class="btn btn-secondary">Batal</a>
                 <button type="button" class="btn btn-primary" data-confirm-form="form-ajukan-nomor" data-confirm-modal="modal-konfirmasi-nomor">
                     Lanjutkan
@@ -84,21 +74,31 @@
             </div>
         </form>
 
-        <aside class="space-y-4">
-            <div class="card p-5">
-                <p class="text-xs font-medium text-slate-500">Format nomor</p>
-                <p id="pratinjau-nomor" data-pola="{{ $contohFormat }}" class="nomor-surat mt-1.5 text-base font-semibold break-all text-brand-800">{{ str_replace(['{SEGMEN}', '{KODE}'], '', $contohFormat) }}</p>
-                <p class="mt-2 text-xs text-slate-500"><span class="nomor-surat">##</span> diisi otomatis dengan nomor urut berikutnya saat pengajuan disimpan. Kode jenis hanya tertulis untuk Surat Keputusan, sama seperti di buku agenda.</p>
-            </div>
-            <div class="card space-y-3 p-5 text-sm text-slate-600">
-                <p class="flex gap-2.5"><x-icon name="clock" class="mt-0.5 size-4 text-slate-400" /><span>Nomor diambil <strong class="font-medium text-slate-900">{{ $tanggalHariIni }}</strong> (WITA) dan tercatat otomatis. Bulan romawi pada nomor mengikuti tanggal ini.</span></p>
-                <p class="flex gap-2.5"><x-icon name="alert-triangle" class="mt-0.5 size-4 text-amber-600" /><span>Nomor dan data surat yang sudah terbit <strong class="font-medium text-slate-900">tidak dapat diubah atau dihapus</strong>. Pembatalan hanya oleh Administrator.</span></p>
+        <aside class="space-y-8">
+            <section class="border-t-[3px] border-brand-500 pt-3" aria-labelledby="judul-format">
+                <h2 id="judul-format" class="section-title">Nomor yang akan terbit</h2>
+                <p id="pratinjau-nomor" data-pola="{{ $contohFormat }}" class="nomor-surat mt-2 text-2xl font-bold break-all text-ink">{{ str_replace(['{SEGMEN}', '{KODE}'], '', $contohFormat) }}</p>
+                <p class="meta mt-2">Tanda ## diisi nomor urut berikutnya saat pengajuan disimpan. Kode jenis hanya tertulis untuk Surat Keputusan, sama seperti di buku agenda.</p>
+                <p class="meta mt-2">Nomor diambil {{ $tanggalHariIni }} (WITA). Bulan romawi mengikuti tanggal ini.</p>
+            </section>
+
+            <section aria-labelledby="judul-alur">
+                <h2 id="judul-alur" class="section-title">Setelah nomor terbit</h2>
+                <ol class="mt-2 list-decimal space-y-1.5 pl-5 text-sm marker:font-semibold marker:text-ink">
+                    <li>Cetak dan tandatangani surat dengan nomor tersebut.</li>
+                    <li>Unggah pindaian atau foto surat agar statusnya menjadi Terarsip.</li>
+                </ol>
+            </section>
+
+            <div class="alert alert-warning">
+                <x-icon name="alert-triangle" />
+                <p>Nomor dan data surat yang sudah terbit tidak dapat diubah atau dihapus. Pembatalan hanya oleh Administrator.</p>
             </div>
         </aside>
     </div>
 
     <x-modal id="modal-konfirmasi-nomor" title="Terbitkan nomor surat?">
-        <p class="text-sm text-slate-600">Periksa kembali data berikut. Setelah terbit, nomor dan data surat bersifat permanen.</p>
+        <p class="text-sm">Periksa kembali data berikut. Setelah terbit, nomor dan data surat bersifat permanen.</p>
         <dl class="summary-list">
             <div class="summary-row"><dt>Kategori</dt><dd data-summary-for="kategori"></dd></div>
             <div class="summary-row"><dt>Jenis surat</dt><dd data-summary-for="jenis_surat_id"></dd></div>
