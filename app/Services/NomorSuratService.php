@@ -134,6 +134,14 @@ class NomorSuratService
         return in_array($kode, $kodeDalamNomor, true) ? $kode . '/' : '';
     }
 
+    /**
+     * Bentuk nomor untuk surat yang sudah tercatat di buku agenda, tanpa memesan nomor.
+     */
+    public function susunNomorAgenda(int $noUrut, string $kodeJenis, string $kategori, CarbonInterface $tanggal): string
+    {
+        return $this->susunNomor($this->formatUrut($noUrut), $kodeJenis, $kategori, $tanggal);
+    }
+
     private function tentukanTanggalSurat(?string $tanggal, CarbonInterface $sekarang): string
     {
         if ($tanggal === null || trim($tanggal) === '') {

@@ -82,6 +82,8 @@
                             <x-empty-state icon="clock" title="Menunggu unggahan berkas"
                                            message="Akun Anda tidak memiliki hak untuk mengunggah berkas surat keluar." />
                         @endcan
+                    @elseif ($surat->isDariBukuAgenda())
+                        <x-empty-state icon="file-text" title="Tidak ada berkas" message="Data surat ini dipindahkan dari buku agenda manual, tanpa berkas digital." />
                     @else
                         <x-empty-state icon="file-text" title="Tidak ada berkas" message="Surat ini dibatalkan sebelum berkasnya diunggah." />
                     @endif
@@ -92,10 +94,15 @@
         <aside aria-labelledby="judul-riwayat">
             <h2 id="judul-riwayat" class="section-title mb-4 border-b border-line-strong pb-2.5">Riwayat</h2>
             <ol>
-                <x-riwayat-item title="Nomor diterbitkan" :oleh="$surat->pengaju?->nama" :waktu="$surat->created_at" />
-                @if ($surat->diarsipkan_pada)
-                    <x-riwayat-item title="Berkas diunggah, surat terarsip" tone="success"
-                                    :oleh="$surat->berkas->first()?->pengunggah?->nama" :waktu="$surat->diarsipkan_pada" />
+                @if ($surat->isDariBukuAgenda())
+                    <x-riwayat-item title="Dicatat di buku agenda" :keterangan="$surat->created_at->translatedFormat('d M Y')" />
+                    <x-riwayat-item title="Dipindahkan ke arsip digital" tone="success" :oleh="$surat->pengaju?->nama" :waktu="$surat->diarsipkan_pada" />
+                @else
+                    <x-riwayat-item title="Nomor diterbitkan" :oleh="$surat->pengaju?->nama" :waktu="$surat->created_at" />
+                    @if ($surat->diarsipkan_pada)
+                        <x-riwayat-item title="Berkas diunggah, surat terarsip" tone="success"
+                                        :oleh="$surat->berkas->first()?->pengunggah?->nama" :waktu="$surat->diarsipkan_pada" />
+                    @endif
                 @endif
                 @if ($surat->isDibatalkan())
                     <x-riwayat-item title="Dibatalkan" tone="danger" :oleh="$surat->pembatal?->nama" :waktu="$surat->dibatalkan_pada" />

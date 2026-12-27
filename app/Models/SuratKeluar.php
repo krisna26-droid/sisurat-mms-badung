@@ -133,6 +133,14 @@ class SuratKeluar extends Model
     }
 
     /**
+     * Surat terarsip tanpa berkas: catatan yang dipindahkan dari buku agenda manual.
+     */
+    public function isDariBukuAgenda(): bool
+    {
+        return $this->diarsipkan_pada !== null && $this->berkas->isEmpty();
+    }
+
+    /**
      * Surat bernomor yang belum diunggah berkasnya lebih dari batas tenggat.
      */
     public function lewatTenggatUnggah(): bool
