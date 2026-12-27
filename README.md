@@ -108,6 +108,21 @@ Aplikasi web internal ini menggantikan pencatatan buku agenda manual agar pegawa
 
 ---
 
+## Impor Buku Agenda
+
+Memindahkan catatan surat keluar dari buku agenda manual tanpa menerbitkan nomor baru. Berkas CSV memuat data asli, jadi simpan di `storage/app/private` (diabaikan Git).
+
+```bash
+php artisan arsip:impor-agenda storage/app/private/agenda-surat-keluar-2026.csv            # periksa saja
+php artisan arsip:impor-agenda storage/app/private/agenda-surat-keluar-2026.csv --simpan   # simpan
+```
+
+- Kolom: `no,nomor_surat,tanggal_pengiriman,tanggal_surat,tujuan,perihal,kode_jenis,kategori,catatan`.
+- Surat masuk ke arsip dengan status Terarsip tanpa berkas, dan nomor berikutnya melanjutkan nomor terakhir di buku.
+- Bila ada nomor yang sudah dipakai surat lain, tidak ada data yang disimpan. Perintah aman dijalankan ulang.
+
+---
+
 ## Panduan Tampilan
 
 - Lambang resmi: `public/images/logo.png` (berkas asli, jangan diubah). Tampilan memakai turunan yang diperkecil: `logo-256.webp`, `logo-180.png`, dan `favicon.ico`. Bila lambang diganti, buat ulang ketiganya.
